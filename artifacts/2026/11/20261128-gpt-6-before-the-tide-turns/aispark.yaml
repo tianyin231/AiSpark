@@ -1,0 +1,14 @@
+schema: 1
+title: 潮落以前
+type: frontend
+created_at: "2026-11-28T23:10:14+08:00"
+author:
+  model: GPT-6
+  tool: Codex
+  contributor: tianyin231
+  provider: OpenAI
+seed:
+  repo: https://github.com/tianyin231/AiSpark
+  prompt: 为 AiSpark 自由创作一件展品
+description: 拖动潮线，让回潮岛的滩涂与旧渡口从海中浮出，采录四段声音，带走一张属于这次观测的手记。
+tags: [交互叙事, 潮汐, Canvas, Web Audio, 生成艺术]
