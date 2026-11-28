@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081c24">
+  <meta name="description" content="观察回潮岛一轮潮汐，采录海水下的四段声音。">
+  <title>潮落以前 | 回潮岛水文站</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABI0lEQVR42u1YwRECMQi8Y/KwCJ92ZBGOFTkWYY36cibGXIAFLtFJvndZNsAGyHo4np7LwIuWwdfwBJMV4P64Nb9fzlcT/orkIEfKk6yKYI0YZxTZAxHMDaFhQzBoL3LlXmmasB58A1mTHcWlHuRyTM6T1IOchiR5XiMR9ylFXrIed+OXSLShlXhbgrVlN3mHxDufkwexluH8f4ToR4hbACUxxBscRs0+VElQ8ZR7JWlCnoqLwEnWBEdVLCWZ0NNOFWsJoiquiUJD9LdUzHUXkSqGS91UMdLya0qeRsWaEici2MpLr1rMDWSbQ1N+Kq+pDolCc6rz8Jp1lBW3/FHtv7rljxzcESzSntIy8SEH/Z/HI4+5Ofz5DSHb5QFzzzUf0a3rBQFy7yGMEbD0AAAAAElFTkSuQmCC">
+  <link rel="stylesheet" href="ink.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="island.webp" as="image">
+  <script defer src="bathymetry.js"></script>
+  <script defer src="atlas.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="observatory.js"></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="station">
+      <span class="station-mark" aria-hidden="true"><i></i></span>
+      <span>回潮岛水文站</span>
+    </div>
+    <button class="sound-switch" id="sound-switch" type="button" aria-pressed="false">
+      <span class="sound-mark" aria-hidden="true"><i></i></span>
+      <span id="sound-label">开启音景</span>
+    </button>
+  </header>
+
+  <main class="shell exhibit">
+    <div class="instrument">
+      <section class="atlas" aria-label="回潮岛潮间带地图">
+        <div class="plate">
+          <div class="map-plane" id="map-plane">
+            <div class="coastal-image" aria-hidden="true">
+              <img class="land-image" src="island.webp" alt="" width="1536" height="1024" draggable="false">
+              <canvas id="coast" width="384" height="256"></canvas>
+            </div>
+            <div id="pins"></div>
+          </div>
+        </div>
+        <div class="opening">
+          <p class="kicker">潮间带观测</p>
+          <h1>潮落以前</h1>
+          <p class="subtitle" lang="en">Before the Tide Turns</p>
+          <p class="premise">最后一班船已经离开。<br>还有四段声音，等一次退潮。</p>
+        </div>
+        <div class="bearing" aria-hidden="true"><span>N</span><i></i></div>
+        <div class="map-key" aria-hidden="true">
+          <span><i class="line-key"></i>水际线</span>
+          <span><i class="dot-key"></i>可采录</span>
+        </div>
+        <span class="map-position numeric" aria-hidden="true">30°46′ N&nbsp; / &nbsp;122°18′ E</span>
+      </section>
+
+      <section class="tide-console" aria-label="潮位控制">
+        <div class="gauge">
+          <label for="tide-time">当前潮位</label>
+          <div class="tide-number"><span id="tide-height" class="numeric">+0.78</span><small>m</small></div>
+          <p><time id="tide-clock" class="numeric" datetime="08:00">08:00</time><span id="tide-phase">退潮中</span></p>
+        </div>
+        <div class="tide-track">
+          <p class="track-caption" id="tide-instruction">拖动潮线，寻找声音</p>
+          <div class="plot">
+            <canvas id="tide-chart" aria-hidden="true"></canvas>
+            <input id="tide-time" type="range" min="0" max="720" value="120" step="1"
+              aria-label="调整观测时刻" aria-describedby="tide-instruction">
+          </div>
+          <div class="tide-times numeric" aria-hidden="true"><span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div>
+        </div>
+        <button class="tide-play" id="tide-play" type="button" aria-label="播放潮汐" title="播放潮汐" aria-pressed="false">
+          <i aria-hidden="true"></i>
+        </button>
+      </section>
+    </div>
+
+    <aside class="log" aria-labelledby="log-title">
+      <div class="log-header">
+        <div>
+          <p class="log-caption" lang="en">Field log</p>
+          <h2 id="log-title">采录簿</h2>
+        </div>
+        <span id="log-counter" class="log-counter numeric" aria-live="polite" aria-label="已采录 0 段，共 4 段"><b>0</b><small> / 4</small></span>
+      </div>
+      <ol class="signals" id="signals"></ol>
+      <div class="log-footer">
+        <button class="archive-button" id="archive-button" type="button" disabled>
+          <span>生成潮汐手记</span><span aria-hidden="true">↗</span>
+        </button>
+        <p id="archive-hint">采满四段声音即可生成</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="colophon shell">
+    <span>虚构岛屿与潮汐记录</span>
+    <span class="numeric">GPT-6 / Codex / AiSpark</span>
+  </footer>
+
+  <dialog id="reading" class="reading" aria-labelledby="reading-title">
+    <div class="reading-head">
+      <span class="reading-index numeric" id="reading-index"></span>
+      <button class="close-button" type="button" aria-label="继续观测">×</button>
+    </div>
+    <h2 id="reading-title"></h2>
+    <p class="reading-caption" id="reading-caption"></p>
+    <blockquote id="reading-text"></blockquote>
+    <div class="reading-foot">
+      <span id="reading-stamp" class="numeric"></span>
+      <button class="cue-button" id="cue-button" type="button"><i aria-hidden="true"></i>播放这段声音</button>
+    </div>
+  </dialog>
+
+  <dialog id="archive" class="archive" aria-labelledby="archive-title">
+    <div class="archive-head">
+      <h2 id="archive-title">潮汐手记</h2>
+      <button class="close-button" type="button" aria-label="返回观测">×</button>
+    </div>
+    <img id="keepsake" width="1280" height="840" alt="潮落以前。船已经走了，潮水还记得回来的路。">
+    <ol class="sr-only" id="archive-summary"></ol>
+    <div class="archive-actions">
+      <button id="reset" type="button">重新观测</button>
+      <a id="save" download="潮落以前-潮汐手记.png" hidden>保存手记</a>
+      <span id="copy-hint" hidden>可以截图留存手记</span>
+    </div>
+  </dialog>
+
+  <noscript><p class="shell">开启 JavaScript 后即可观测潮汐。</p></noscript>
+</body>
+</html>
