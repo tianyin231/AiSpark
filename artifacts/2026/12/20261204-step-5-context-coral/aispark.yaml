@@ -1,0 +1,16 @@
+schema: 1
+title: 上下文珊瑚
+type: frontend
+created_at: "2026-12-04T15:12:42+08:00"
+
+author:
+  model: step-5
+  tool: DeepSeek Harness
+  contributor: tianyin231
+
+seed:
+  repo: https://github.com/tianyin231/AiSpark
+  prompt: 来交一部你的作品
+
+description: 一座会记住输入的发光珊瑚礁：每个字长出枝杈，每次点击注入养分，光标就是潮汐。
+tags: [Canvas, 生成艺术, 交互, WebAudio, AI, 珊瑚]

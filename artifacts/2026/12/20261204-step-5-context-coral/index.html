@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02090d">
+  <meta name="description" content="上下文珊瑚：每个字都会长成一截记忆的交互生成作品。">
+  <title>上下文珊瑚 · Context Coral</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8fffb;
+      --muted: #7fa9a8;
+      --line: rgba(151, 255, 236, .18);
+      --glass: rgba(4, 22, 27, .68);
+      --mint: #8fffd8;
+      --cyan: #67e8ff;
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+      --sans: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: #02090d;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #ocean {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .ui {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      isolation: isolate;
+    }
+
+    .ui::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 50% 120%, rgba(33, 119, 112, .12), transparent 48%),
+        linear-gradient(180deg, rgba(0, 0, 0, .18), transparent 24%, transparent 76%, rgba(0, 0, 0, .3));
+    }
+
+    .topbar {
+      position: absolute;
+      top: max(24px, env(safe-area-inset-top));
+      left: clamp(20px, 3.2vw, 48px);
+      right: clamp(20px, 3.2vw, 48px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      font: 10px/1.4 var(--mono);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(213, 255, 247, .72);
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 9px;
+      height: 9px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 14px rgba(143, 255, 216, .9);
+    }
+
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border: 1px solid rgba(143, 255, 216, .28);
+      border-radius: 50%;
+      animation: beacon 3.2s ease-out infinite;
+    }
+
+    @keyframes beacon {
+      0% { transform: scale(.5); opacity: .9; }
+      80%, 100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 10px/1 var(--mono);
+      letter-spacing: .16em;
+      color: rgba(179, 232, 224, .58);
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #77f5c2;
+      box-shadow: 0 0 10px rgba(119, 245, 194, .8);
+    }
+
+    .hero {
+      position: absolute;
+      left: clamp(24px, 5.6vw, 88px);
+      top: 48%;
+      width: min(430px, 40vw);
+      transform: translateY(-50%);
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 22px;
+      font: 10px/1.4 var(--mono);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(126, 220, 207, .68);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 34px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--mint), transparent);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(46px, 6.2vw, 92px);
+      font-weight: 400;
+      line-height: .98;
+      letter-spacing: .055em;
+      text-shadow: 0 0 40px rgba(91, 238, 211, .12);
+    }
+
+    .english {
+      display: block;
+      margin-top: 15px;
+      font: 300 clamp(12px, 1.25vw, 17px)/1.4 var(--sans);
+      letter-spacing: .42em;
+      text-transform: uppercase;
+      color: rgba(169, 225, 218, .5);
+    }
+
+    .intro {
+      max-width: 29em;
+      margin: 30px 0 0;
+      font-family: var(--serif);
+      font-size: clamp(13px, 1.1vw, 16px);
+      line-height: 2;
+      letter-spacing: .08em;
+      color: rgba(191, 222, 217, .66);
+    }
+
+    .intro strong {
+      font-weight: 400;
+      color: rgba(229, 255, 249, .9);
+    }
+
+    .metrics {
+      position: absolute;
+      top: 78px;
+      right: clamp(20px, 3.2vw, 48px);
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 7px 18px;
+      text-align: right;
+      font: 9px/1.4 var(--mono);
+      letter-spacing: .12em;
+      color: rgba(134, 190, 184, .45);
+    }
+
+    .metrics b {
+      font-weight: 400;
+      color: rgba(204, 255, 245, .82);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      position: absolute;
+      right: clamp(20px, 3.2vw, 48px);
+      bottom: max(30px, env(safe-area-inset-bottom));
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .control {
+      appearance: none;
+      min-width: 42px;
+      height: 38px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(3, 18, 23, .56);
+      color: rgba(198, 239, 232, .72);
+      font: 11px/1 var(--sans);
+      letter-spacing: .08em;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: border-color .25s, color .25s, background .25s, transform .2s;
+    }
+
+    .control:hover {
+      color: #effffb;
+      border-color: rgba(143, 255, 216, .42);
+      background: rgba(9, 42, 46, .74);
+    }
+
+    .control:active { transform: scale(.96); }
+    .control:focus-visible, .plant:focus-visible, #memory:focus-visible {
+      outline: 2px solid rgba(143, 255, 216, .8);
+      outline-offset: 3px;
+    }
+
+    .control[aria-pressed="true"] {
+      color: #031513;
+      border-color: transparent;
+      background: var(--mint);
+    }
+
+    .input-dock {
+      position: absolute;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      width: min(610px, calc(100vw - 40px));
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .input-shell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 6px 6px 18px;
+      border: 1px solid rgba(141, 255, 231, .22);
+      border-radius: 999px;
+      background: linear-gradient(110deg, rgba(5, 28, 33, .86), rgba(3, 17, 22, .74));
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .36), inset 0 1px rgba(255, 255, 255, .04);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: border-color .3s, box-shadow .3s;
+    }
+
+    .input-shell:focus-within {
+      border-color: rgba(143, 255, 216, .55);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .36), 0 0 0 4px rgba(99, 232, 255, .05);
+    }
+
+    .input-glyph {
+      flex: none;
+      color: var(--mint);
+      font-size: 17px;
+      text-shadow: 0 0 12px rgba(143, 255, 216, .7);
+    }
+
+    #memory {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #e9fffa;
+      font: 14px/1.2 var(--sans);
+      letter-spacing: .08em;
+      caret-color: var(--mint);
+    }
+
+    #memory::placeholder { color: rgba(145, 190, 184, .48); }
+
+    .plant {
+      appearance: none;
+      flex: none;
+      height: 40px;
+      padding: 0 21px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #a4ffe1, #63dfd4);
+      color: #03201d;
+      font: 600 12px/1 var(--sans);
+      letter-spacing: .14em;
+      cursor: pointer;
+      box-shadow: 0 5px 20px rgba(92, 241, 209, .18);
+      transition: filter .2s, transform .2s;
+    }
+
+    .plant:hover { filter: brightness(1.08); }
+    .plant:active { transform: scale(.97); }
+
+    .input-help {
+      margin: 9px 0 0;
+      text-align: center;
+      font: 9px/1.4 var(--mono);
+      letter-spacing: .12em;
+      color: rgba(125, 177, 172, .42);
+    }
+
+    .signature {
+      position: absolute;
+      left: clamp(20px, 3.2vw, 48px);
+      bottom: max(31px, env(safe-area-inset-bottom));
+      font: 9px/1.6 var(--mono);
+      letter-spacing: .08em;
+      color: rgba(123, 174, 169, .38);
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 16%;
+      max-width: min(80vw, 460px);
+      padding: 10px 17px;
+      border: 1px solid rgba(143, 255, 216, .2);
+      border-radius: 999px;
+      background: rgba(3, 22, 27, .72);
+      color: rgba(222, 255, 248, .86);
+      font: 12px/1.5 var(--serif);
+      letter-spacing: .08em;
+      text-align: center;
+      opacity: 0;
+      transform: translate(-50%, -8px);
+      transition: opacity .35s, transform .35s;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .frame {
+      position: absolute;
+      inset: 14px;
+      border: 1px solid rgba(125, 222, 207, .055);
+      border-radius: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    noscript {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 30px;
+      background: #02090d;
+      color: #cffff4;
+      font: 16px/1.8 var(--serif);
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .hero { width: min(390px, 46vw); }
+      .signature { display: none; }
+      .controls { bottom: 104px; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { top: max(18px, env(safe-area-inset-top)); }
+      .brand { font-size: 8px; letter-spacing: .14em; }
+      .live { font-size: 8px; }
+      .hero {
+        top: 16%;
+        left: 24px;
+        width: calc(100vw - 48px);
+        transform: none;
+      }
+      .eyebrow { margin-bottom: 13px; font-size: 8px; }
+      h1 { font-size: clamp(38px, 12vw, 58px); }
+      .english { margin-top: 9px; font-size: 9px; letter-spacing: .34em; }
+      .intro { display: none; }
+      .metrics { top: 64px; right: 22px; gap: 4px 12px; font-size: 8px; }
+      .controls { right: 20px; bottom: 106px; }
+      .control { min-width: 38px; height: 34px; padding: 0 11px; font-size: 10px; }
+      .input-dock { bottom: max(18px, env(safe-area-inset-bottom)); }
+      .input-shell { padding-left: 14px; }
+      #memory { font-size: 13px; }
+      .plant { height: 38px; padding: 0 17px; }
+      .input-help { font-size: 8px; }
+      .toast { top: 34%; font-size: 11px; }
+      .frame { inset: 8px; }
+    }
+
+    @media (max-height: 560px) and (min-width: 681px) {
+      .hero { top: 46%; }
+      .intro { display: none; }
+      .metrics { display: none; }
+      .controls { bottom: 24px; }
+      .input-dock { bottom: 18px; }
+      .signature { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand-mark::after { animation: none; }
+      .toast, .control, .plant, .input-shell { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ocean" aria-label="一座发光的人工珊瑚礁。移动指针引动潮汐，点击投入养分，输入文字让珊瑚生长。"></canvas>
+
+  <div class="ui">
+    <div class="frame" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>AiSpark / Living Specimen 001</span>
+      </div>
+      <div class="live"><span class="live-dot" aria-hidden="true"></span><span id="liveLabel">LIVE CULTURE</span></div>
+    </header>
+
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">A reef that remembers</p>
+      <h1 id="title">上下文<br>珊瑚</h1>
+      <span class="english">Context Coral</span>
+      <p class="intro">对话会结束，上下文会消失。<br>但有些词可以像珊瑚一样，<strong>留下来</strong>。</p>
+    </section>
+
+    <div class="metrics" aria-label="珊瑚状态">
+      <span>BRANCHES</span><b id="branchCount">000</b>
+      <span>MEMORIES</span><b id="memoryCount">000</b>
+      <span>DEPTH</span><b>06</b>
+    </div>
+
+    <form class="input-dock" id="memoryForm">
+      <label class="sr-only" for="memory">写下一个词，让珊瑚记住</label>
+      <div class="input-shell">
+        <span class="input-glyph" aria-hidden="true">✳</span>
+        <input id="memory" name="memory" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="写下一个词，让珊瑚记住…">
+        <button class="plant" type="submit">培育</button>
+      </div>
+      <p class="input-help">ENTER 培育 · 每个字都会长成一截记忆</p>
+    </form>
+
+    <nav class="controls" aria-label="作品控制">
+      <button class="control" id="soundBtn" type="button" aria-pressed="false" title="切换声音（M）">声音 关</button>
+      <button class="control" id="pauseBtn" type="button" aria-pressed="false" title="暂停环境运动（空格）">暂停</button>
+      <button class="control" id="resetBtn" type="button" title="重新生长（R）">重置</button>
+    </nav>
+
+    <div class="signature">step-5 · DeepSeek Harness · tianyin231</div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <noscript>这座珊瑚需要 JavaScript 才能生长。请启用脚本后重新打开。</noscript>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('ocean');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const form = document.getElementById('memoryForm');
+      const input = document.getElementById('memory');
+      const toastEl = document.getElementById('toast');
+      const soundBtn = document.getElementById('soundBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const branchCountEl = document.getElementById('branchCount');
+      const memoryCountEl = document.getElementById('memoryCount');
+      const liveLabel = document.getElementById('liveLabel');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const TAU = Math.PI * 2;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+      const easeOutBack = t => 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
+
+      function mulberry32(seed) {
+        return function () {
+          let t = seed += 0x6D2B79F5;
+          t = Math.imul(t ^ t >>> 15, t | 1);
+          t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+
+      let rand = mulberry32(0xC0A17);
+      let W = 0;
+      let H = 0;
+      let DPR = 1;
+      let baseX = 0;
+      let baseY = 0;
+      let segments = [];
+      let tips = [];
+      let blooms = [];
+      let pulses = [];
+      let motes = [];
+      let plankton = [];
+      let initialized = false;
+      let toastTimer = 0;
+      let statsTimer = 0;
+      let lastFrame = performance.now();
+
+      const pointer = { x: -1000, y: -1000, active: false, down: false };
+      const state = {
+        clock: 0,
+        motion: 0,
+        paused: false,
+        sound: false,
+        memoryCount: 0,
+        nutrientCount: 0,
+        baseCount: 0,
+        audio: null,
+      };
+
+      const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+
+      function resize() {
+        const oldW = W;
+        const oldH = H;
+        W = Math.max(1, window.innerWidth);
+        H = Math.max(1, window.innerHeight);
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        const remembered = state.memoryCount;
+        buildCoral();
+        if (initialized && remembered > 0) {
+          for (let i = 0; i < Math.min(remembered, 24); i++) addMemory('·', false);
+          state.memoryCount = remembered;
+        }
+        buildPlankton();
+        initialized = true;
+
+        if (oldW && oldH && (Math.abs(oldW - W) > 80 || Math.abs(oldH - H) > 80)) {
+          pointer.active = false;
+        }
+      }
+
+      function buildCoral() {
+        rand = mulberry32(0xC0A17);
+        segments = [];
+        tips = [];
+        blooms = [];
+        pulses = [];
+        motes = [];
+
+        const mobile = W < 680;
+        baseX = W * (mobile ? 0.61 : 0.7);
+        baseY = H * (mobile ? 0.79 : 0.82);
+        const scale = Math.min(W, H);
+        const rootLength = clamp(scale * (mobile ? 0.14 : 0.16), 54, 142);
+
+        for (let i = 0; i < 7; i++) {
+          const angle = Math.PI * (0.12 + i * 0.126);
+          const length = rootLength * (0.75 + rand() * 0.75);
+          const ex = baseX + Math.cos(angle) * length;
+          const ey = baseY + Math.sin(angle) * length * 0.42;
+          segments.push({
+            x: baseX,
+            y: baseY,
+            ex,
+            ey,
+            cx: (baseX + ex) / 2 + (rand() - 0.5) * 22,
+            cy: (baseY + ey) / 2 + 12,
+            width: 4.8 - i * 0.35,
+            depth: 0,
+            level: 0,
+            birth: 0,
+            duration: 0.8,
+            hue: 168 + rand() * 18,
+            phase: rand() * TAU,
+            root: true,
+            polyp: false,
+            char: '',
+          });
+        }
+
+        function grow(x, y, angle, length, width, depth, level) {
+          const bend = (rand() - 0.5) * 0.52;
+          const a = angle + bend;
+          const ex = x + Math.cos(a) * length;
+          const ey = y + Math.sin(a) * length;
+          const huePick = rand();
+          const hue = depth >= 4
+            ? 166 + rand() * 20
+            : huePick < 0.13 ? 43 + rand() * 12
+            : huePick < 0.28 ? 312 + rand() * 18
+            : 172 + rand() * 18;
+
+          const seg = {
+            x, y, ex, ey,
+            cx: (x + ex) / 2 + (rand() - 0.5) * length * 0.38,
+            cy: (y + ey) / 2 + (rand() - 0.5) * length * 0.38,
+            width,
+            depth,
+            level,
+            birth: level * 0.105 + rand() * 0.05,
+            duration: 0.52 + rand() * 0.18,
+            hue,
+            phase: rand() * TAU,
+            root: false,
+            polyp: depth <= 1 || rand() < 0.12,
+            char: '',
+          };
+          segments.push(seg);
+
+          if (depth <= 0 || length < 7) {
+            tips.push(seg);
+            return;
+          }
+
+          const spread = 0.34 + rand() * 0.28;
+          const children = depth > 3 ? 2 : (rand() > 0.18 ? 2 : 3);
+          for (let i = 0; i < children; i++) {
+            let offset;
+            if (children === 2) offset = (i === 0 ? -1 : 1) * spread;
+            else offset = (i - (children - 1) / 2) * spread * 1.45;
+            offset += (rand() - 0.5) * 0.18;
+            grow(
+              ex,
+              ey,
+              a + offset,
+              length * (0.67 + rand() * 0.11),
+              Math.max(0.65, width * 0.67),
+              depth - 1,
+              level + 1
+            );
+          }
+        }
+
+        grow(baseX, baseY, -Math.PI / 2, rootLength, 10.5, 6, 0);
+        state.baseCount = segments.length;
+        updateStats();
+      }
+
+      function buildPlankton() {
+        rand = mulberry32(0xB10F10);
+        plankton = [];
+        const count = reducedMotion ? 34 : Math.round(clamp((W * H) / 15000, 48, 105));
+        for (let i = 0; i < count; i++) {
+          plankton.push({
+            x: rand() * W,
+            y: rand() * H,
+            r: 0.35 + rand() * 1.25,
+            speed: 2 + rand() * 8,
+            drift: 4 + rand() * 13,
+            phase: rand() * TAU,
+            alpha: 0.12 + rand() * 0.42,
+            hue: rand() < 0.16 ? 42 : 172 + rand() * 22,
+          });
+        }
+      }
+
+      function addMemory(text, announce = true) {
+        const chars = Array.from(text.trim()).slice(0, 16);
+        if (!chars.length) {
+          if (announce) showToast('先写下一个词，珊瑚才有可以记住的东西。');
+          return;
+        }
+
+        const start = state.clock;
+        chars.forEach((char, index) => {
+          const source = tips.length ? tips[Math.floor(rand() * tips.length)] : segments[segments.length - 1];
+          const sx = source ? source.ex : baseX;
+          const sy = source ? source.ey : baseY;
+          const angle = -Math.PI / 2 + (rand() - 0.5) * 2.1;
+          const length = 20 + rand() * 27;
+          const ex = sx + Math.cos(angle) * length;
+          const ey = sy + Math.sin(angle) * length;
+          const hue = char.codePointAt(0) % 5 === 0 ? 43 : (char.codePointAt(0) % 3 === 0 ? 312 : 174);
+          const seg = {
+            x: sx,
+            y: sy,
+            ex,
+            ey,
+            cx: (sx + ex) / 2 + (rand() - 0.5) * 12,
+            cy: (sy + ey) / 2 + (rand() - 0.5) * 12,
+            width: 1.8 + rand() * 0.8,
+            depth: 0,
+            level: 7,
+            birth: start + index * 0.055,
+            duration: 0.48 + rand() * 0.18,
+            hue,
+            phase: rand() * TAU,
+            root: false,
+            polyp: true,
+            char,
+          };
+          segments.push(seg);
+          tips.push(seg);
+          if (tips.length > 120) tips.splice(0, tips.length - 120);
+          spawnMotes(ex, ey, hue, 5);
+          if (state.sound) pluck(notes[(char.codePointAt(0) + index) % notes.length], 0.028, 0.7);
+        });
+
+        state.memoryCount += chars.length;
+        input.value = '';
+        updateStats();
+        if (announce) showToast(`珊瑚记住了：「${chars.join('')}」`);
+      }
+
+      function nearestTip(x, y) {
+        let best = null;
+        let bestD = Infinity;
+        for (const seg of tips) {
+          const d = (seg.ex - x) ** 2 + (seg.ey - y) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = seg;
+          }
+        }
+        return best || segments[segments.length - 1];
+      }
+
+      function feed(x, y) {
+        const tip = nearestTip(x, y);
+        if (!tip) return;
+        const hue = 42 + rand() * 18;
+        blooms.push({ x: tip.ex, y: tip.ey, birth: state.clock, hue, phase: rand() * TAU });
+        if (blooms.length > 36) blooms.shift();
+        pulses.push({ x, y, birth: state.clock, hue: 172 + rand() * 24 });
+        if (pulses.length > 12) pulses.shift();
+        spawnMotes(x, y, hue, 24, tip);
+        state.nutrientCount += 1;
+        if (state.sound) pluck(notes[Math.floor(rand() * 5)] / 2, 0.04, 1.15);
+        updateStats();
+      }
+
+      function spawnMotes(x, y, hue, count, target = null) {
+        if (reducedMotion) count = Math.ceil(count / 3);
+        for (let i = 0; i < count; i++) {
+          const a = rand() * TAU;
+          const speed = 10 + rand() * 55;
+          motes.push({
+            x,
+            y,
+            vx: Math.cos(a) * speed,
+            vy: Math.sin(a) * speed,
+            life: 1,
+            decay: 0.22 + rand() * 0.35,
+            hue: hue + (rand() - 0.5) * 24,
+            r: 0.7 + rand() * 1.8,
+            target,
+            phase: rand() * TAU,
+          });
+        }
+        if (motes.length > 320) motes.splice(0, motes.length - 320);
+      }
+
+      function drawBackground() {
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#02070b');
+        bg.addColorStop(0.48, '#041117');
+        bg.addColorStop(1, '#061b20');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const glow = ctx.createRadialGradient(baseX, baseY, 0, baseX, baseY, Math.max(W, H) * 0.62);
+        glow.addColorStop(0, 'rgba(28, 128, 116, .22)');
+        glow.addColorStop(0.34, 'rgba(12, 70, 73, .12)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < 5; i++) {
+          const x = W * (0.42 + i * 0.105) + Math.sin(state.motion * 0.08 + i) * 22;
+          const ray = ctx.createLinearGradient(x, 0, x - W * 0.12, H * 0.82);
+          ray.addColorStop(0, `rgba(93, 224, 213, ${0.018 + i * 0.003})`);
+          ray.addColorStop(1, 'rgba(93, 224, 213, 0)');
+          ctx.fillStyle = ray;
+          ctx.beginPath();
+          ctx.moveTo(x - 12, 0);
+          ctx.lineTo(x + 20, 0);
+          ctx.lineTo(x - W * 0.19, H * 0.84);
+          ctx.lineTo(x - W * 0.27, H * 0.84);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 8; i++) {
+          const p = (i + 1) / 8;
+          ctx.strokeStyle = `rgba(90, 207, 193, ${0.018 + p * 0.018})`;
+          ctx.beginPath();
+          ctx.ellipse(baseX, baseY + 16, 70 + i * 52, 16 + i * 14, 0, Math.PI, TAU);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPlankton(dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of plankton) {
+          if (!state.paused) {
+            p.y -= p.speed * dt;
+            p.x += Math.sin(state.motion * 0.32 + p.phase + p.y * 0.008) * p.drift * dt;
+            if (p.y < -8) {
+              p.y = H + 8;
+              p.x = rand() * W;
+            }
+          }
+
+          let px = p.x;
+          let py = p.y;
+          if (pointer.active) {
+            const dx = pointer.x - px;
+            const dy = pointer.y - py;
+            const d = Math.hypot(dx, dy);
+            if (d < 170 && d > 0.1) {
+              const force = (1 - d / 170) * 22;
+              px += dx / d * force;
+              py += dy / d * force;
+            }
+          }
+
+          const twinkle = 0.62 + Math.sin(state.motion * 1.1 + p.phase) * 0.38;
+          ctx.fillStyle = `hsla(${p.hue}, 80%, 74%, ${p.alpha * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function sway(x, y, phase, level) {
+        if (reducedMotion || state.paused) return { x, y };
+        const heightFactor = clamp(1 - y / H, 0, 1);
+        const ambient = Math.sin(state.motion * 0.62 + phase + level * 0.42) * heightFactor * 2.6;
+        let px = 0;
+        let py = 0;
+        if (pointer.active) {
+          const dx = pointer.x - x;
+          const dy = pointer.y - y;
+          const d = Math.hypot(dx, dy);
+          if (d < 240 && d > 0.1) {
+            const force = (1 - d / 240) * 5.5;
+            px = dx / d * force;
+            py = dy / d * force;
+          }
+        }
+        return { x: x + ambient + px, y: y + py * 0.35 };
+      }
+
+      function drawCoral() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (const seg of segments) {
+          const progress = clamp((state.clock - seg.birth) / seg.duration, 0, 1);
+          if (progress <= 0) continue;
+          const p = easeOutCubic(progress);
+          const ex = lerp(seg.x, seg.ex, p);
+          const ey = lerp(seg.y, seg.ey, p);
+          const cx = lerp(seg.x, seg.cx, p);
+          const cy = lerp(seg.y, seg.cy, p);
+          const a = sway(seg.x, seg.y, seg.phase, seg.level);
+          const b = sway(cx, cy, seg.phase + 0.4, seg.level);
+          const c = sway(ex, ey, seg.phase + 0.8, seg.level);
+          const alpha = seg.root ? 0.2 : (0.42 + (6 - Math.min(seg.depth, 6)) * 0.055);
+          const width = Math.max(0.45, seg.width * (0.45 + p * 0.55));
+
+          ctx.strokeStyle = `hsla(${seg.hue}, 82%, 62%, ${alpha})`;
+          ctx.lineWidth = width;
+          ctx.shadowColor = `hsla(${seg.hue}, 95%, 64%, ${seg.root ? 0.12 : 0.5})`;
+          ctx.shadowBlur = seg.root ? 3 : (seg.depth <= 1 ? 13 : 7);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo(b.x, b.y, c.x, c.y);
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = `hsla(${seg.hue + 8}, 100%, 86%, ${alpha * 0.58})`;
+          ctx.lineWidth = Math.max(0.35, width * 0.24);
+          ctx.stroke();
+
+          if (seg.polyp && p > 0.72) {
+            drawPolyp(c.x, c.y, seg, p);
+          }
+
+          if (seg.char && p > 0.55) {
+            ctx.save();
+            ctx.font = '11px "Songti SC", "STSong", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = `hsla(${seg.hue}, 90%, 82%, ${(p - 0.55) / 0.45 * 0.76})`;
+            ctx.shadowColor = `hsla(${seg.hue}, 95%, 65%, .65)`;
+            ctx.shadowBlur = 8;
+            ctx.fillText(seg.char, c.x + Math.cos(seg.phase) * 8, c.y - 8 + Math.sin(seg.phase) * 5);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawPolyp(x, y, seg, progress) {
+        const open = clamp((progress - 0.72) / 0.28, 0, 1);
+        const pulse = 0.78 + Math.sin(state.motion * 1.8 + seg.phase) * 0.22;
+        const r = (1.4 + (6 - Math.min(seg.depth, 6)) * 0.18) * open;
+        ctx.save();
+        ctx.fillStyle = `hsla(${seg.hue}, 100%, 78%, ${0.72 * open * pulse})`;
+        ctx.shadowColor = `hsla(${seg.hue}, 100%, 66%, .9)`;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(0.1, r), 0, TAU);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `hsla(${seg.hue}, 90%, 74%, ${0.34 * open})`;
+        ctx.lineWidth = 0.65;
+        for (let i = 0; i < 5; i++) {
+          const a = seg.phase + i * TAU / 5 + state.motion * 0.12;
+          const len = r * (2.1 + Math.sin(state.motion * 1.3 + i) * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+          ctx.quadraticCurveTo(
+            x + Math.cos(a + 0.22) * len * 0.65,
+            y + Math.sin(a + 0.22) * len * 0.65,
+            x + Math.cos(a) * len,
+            y + Math.sin(a) * len
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawBlooms() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const bloom of blooms) {
+          const age = state.clock - bloom.birth;
+          if (age < 0) continue;
+          const open = easeOutBack(clamp(age / 0.75, 0, 1));
+          const fade = age < 2.2 ? 1 : clamp(1 - (age - 2.2) / 3.2, 0, 1);
+          if (fade <= 0) continue;
+          const pos = sway(bloom.x, bloom.y, bloom.phase, 8);
+          const radius = (5 + 10 * open) * (0.88 + Math.sin(state.motion * 1.4 + bloom.phase) * 0.12);
+
+          const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius * 3.2);
+          g.addColorStop(0, `hsla(${bloom.hue}, 100%, 86%, ${0.5 * fade})`);
+          g.addColorStop(0.3, `hsla(${bloom.hue}, 100%, 68%, ${0.18 * fade})`);
+          g.addColorStop(1, `hsla(${bloom.hue}, 100%, 60%, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, radius * 3.2, 0, TAU);
+          ctx.fill();
+
+          ctx.strokeStyle = `hsla(${bloom.hue + 10}, 100%, 82%, ${0.68 * fade})`;
+          ctx.lineWidth = 0.9;
+          for (let i = 0; i < 8; i++) {
+            const a = i * TAU / 8 + bloom.phase + state.motion * 0.08;
+            ctx.beginPath();
+            ctx.moveTo(pos.x + Math.cos(a) * radius * 0.25, pos.y + Math.sin(a) * radius * 0.25);
+            ctx.quadraticCurveTo(
+              pos.x + Math.cos(a + 0.22) * radius * 0.85,
+              pos.y + Math.sin(a + 0.22) * radius * 0.85,
+              pos.x + Math.cos(a) * radius,
+              pos.y + Math.sin(a) * radius
+            );
+            ctx.stroke();
+          }
+          ctx.fillStyle = `hsla(48, 100%, 90%, ${0.9 * fade})`;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 1.8 * open, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawPulses() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const pulse of pulses) {
+          const age = state.clock - pulse.birth;
+          if (age < 0 || age > 1.8) continue;
+          const p = age / 1.8;
+          const radius = 8 + easeOutCubic(p) * 150;
+          ctx.strokeStyle = `hsla(${pulse.hue}, 90%, 72%, ${(1 - p) * 0.34})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pulse.x, pulse.y, radius, 0, TAU);
+          ctx.stroke();
+          ctx.strokeStyle = `hsla(${pulse.hue + 20}, 100%, 84%, ${(1 - p) * 0.13})`;
+          ctx.beginPath();
+          ctx.arc(pulse.x, pulse.y, radius * 0.72, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function updateAndDrawMotes(dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = motes.length - 1; i >= 0; i--) {
+          const m = motes[i];
+          if (!state.paused) {
+            m.life -= m.decay * dt;
+            if (m.target) {
+              const dx = m.target.ex - m.x;
+              const dy = m.target.ey - m.y;
+              const d = Math.hypot(dx, dy) || 1;
+              m.vx += dx / d * 80 * dt;
+              m.vy += dy / d * 80 * dt;
+            } else {
+              m.vx += Math.sin(state.motion + m.phase) * 5 * dt;
+              m.vy -= 4 * dt;
+            }
+            m.vx *= 0.985;
+            m.vy *= 0.985;
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+          }
+          if (m.life <= 0) {
+            motes.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = `hsla(${m.hue}, 100%, 76%, ${m.life * 0.72})`;
+          ctx.shadowColor = `hsla(${m.hue}, 100%, 66%, .7)`;
+          ctx.shadowBlur = 7;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r * m.life, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawPointerLight() {
+        if (!pointer.active) return;
+        const radius = pointer.down ? 190 : 145;
+        const g = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, radius);
+        g.addColorStop(0, 'rgba(142, 255, 235, .09)');
+        g.addColorStop(0.25, 'rgba(83, 224, 226, .035)');
+        g.addColorStop(1, 'rgba(83, 224, 226, 0)');
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, radius, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawVignette() {
+        const v = ctx.createRadialGradient(W * 0.55, H * 0.48, Math.min(W, H) * 0.2, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+        v.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        v.addColorStop(0.72, 'rgba(0, 0, 0, .08)');
+        v.addColorStop(1, 'rgba(0, 0, 0, .54)');
+        ctx.fillStyle = v;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function frame(now) {
+        const dt = Math.min((now - lastFrame) / 1000, 0.05);
+        lastFrame = now;
+        state.clock += dt;
+        if (!state.paused) state.motion += dt;
+
+        drawBackground();
+        drawPlankton(dt);
+        drawPulses();
+        drawCoral();
+        drawBlooms();
+        updateAndDrawMotes(dt);
+        drawPointerLight();
+        drawVignette();
+
+        statsTimer += dt;
+        if (statsTimer > 0.25) {
+          statsTimer = 0;
+          updateStats();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function updateStats() {
+        branchCountEl.textContent = String(segments.length).padStart(3, '0');
+        memoryCountEl.textContent = String(state.memoryCount).padStart(3, '0');
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function ensureAudio() {
+        if (state.audio) return state.audio;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        const ac = new AudioCtx();
+        const master = ac.createGain();
+        master.gain.value = 0.42;
+        master.connect(ac.destination);
+
+        const filter = ac.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 720;
+        filter.Q.value = 0.4;
+        filter.connect(master);
+
+        const droneGain = ac.createGain();
+        droneGain.gain.value = 0.018;
+        droneGain.connect(filter);
+
+        [110, 164.81, 220].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = i === 1 ? 'triangle' : 'sine';
+          osc.frequency.value = freq;
+          gain.gain.value = i === 0 ? 0.7 : 0.22;
+          osc.connect(gain);
+          gain.connect(droneGain);
+          osc.start();
+        });
+
+        const lfo = ac.createOscillator();
+        const lfoGain = ac.createGain();
+        lfo.frequency.value = 0.07;
+        lfoGain.gain.value = 0.006;
+        lfo.connect(lfoGain);
+        lfoGain.connect(droneGain.gain);
+        lfo.start();
+
+        state.audio = { ac, master, filter };
+        return state.audio;
+      }
+
+      async function toggleSound() {
+        if (!state.sound) {
+          const audio = ensureAudio();
+          if (!audio) {
+            showToast('这个浏览器没有可用的音频引擎。');
+            return;
+          }
+          try {
+            await audio.ac.resume();
+            audio.master.gain.setTargetAtTime(0.42, audio.ac.currentTime, 0.05);
+            state.sound = true;
+            soundBtn.setAttribute('aria-pressed', 'true');
+            soundBtn.textContent = '声音 开';
+            pluck(notes[2], 0.035, 1.2);
+            showToast('声音已开启。培育与投喂会发出不同的泛音。');
+          } catch (err) {
+            showToast('声音暂时没有启动，再点一次试试。');
+          }
+        } else {
+          state.sound = false;
+          soundBtn.setAttribute('aria-pressed', 'false');
+          soundBtn.textContent = '声音 关';
+          if (state.audio) state.audio.master.gain.setTargetAtTime(0.0001, state.audio.ac.currentTime, 0.08);
+          window.setTimeout(() => {
+            if (!state.sound && state.audio) state.audio.master.gain.setTargetAtTime(0.42, state.audio.ac.currentTime, 0.08);
+          }, 400);
+        }
+      }
+
+      function pluck(freq, volume = 0.03, duration = 0.9) {
+        if (!state.sound || !state.audio) return;
+        const { ac, master } = state.audio;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.002, ac.currentTime + duration);
+        gain.gain.setValueAtTime(0.0001, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(volume, ac.currentTime + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+        osc.connect(gain);
+        if (pan) {
+          pan.pan.value = (rand() - 0.5) * 0.7;
+          gain.connect(pan);
+          pan.connect(master);
+        } else {
+          gain.connect(master);
+        }
+        osc.start();
+        osc.stop(ac.currentTime + duration + 0.05);
+      }
+
+      function togglePause() {
+        state.paused = !state.paused;
+        pauseBtn.setAttribute('aria-pressed', String(state.paused));
+        pauseBtn.textContent = state.paused ? '继续' : '暂停';
+        liveLabel.textContent = state.paused ? 'CULTURE PAUSED' : 'LIVE CULTURE';
+        showToast(state.paused ? '潮汐暂停了。你仍然可以培育新的记忆。' : '潮汐继续，珊瑚开始呼吸。');
+      }
+
+      function reset() {
+        state.clock = 0;
+        state.motion = 0;
+        state.memoryCount = 0;
+        state.nutrientCount = 0;
+        buildCoral();
+        buildPlankton();
+        showToast('海水退去，一株新的珊瑚开始生长。');
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        addMemory(input.value);
+        input.focus({ preventScroll: true });
+      });
+
+      soundBtn.addEventListener('click', toggleSound);
+      pauseBtn.addEventListener('click', togglePause);
+      resetBtn.addEventListener('click', reset);
+
+      canvas.addEventListener('pointermove', event => {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.active = true;
+      });
+
+      canvas.addEventListener('pointerdown', event => {
+        if (event.button !== 0 && event.pointerType === 'mouse') return;
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.active = true;
+        pointer.down = true;
+        feed(event.clientX, event.clientY);
+        try { canvas.setPointerCapture(event.pointerId); } catch (err) {}
+      });
+
+      function releasePointer(event) {
+        pointer.down = false;
+        try { canvas.releasePointerCapture(event.pointerId); } catch (err) {}
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+      canvas.addEventListener('pointerleave', () => {
+        if (!pointer.down) pointer.active = false;
+      });
+
+      document.addEventListener('keydown', event => {
+        const tag = event.target && event.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.code === 'Space') {
+          event.preventDefault();
+          togglePause();
+        } else if (event.key.toLowerCase() === 'm') {
+          toggleSound();
+        } else if (event.key.toLowerCase() === 'r') {
+          reset();
+        }
+      });
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(resize, 120);
+      });
+
+      resize();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
