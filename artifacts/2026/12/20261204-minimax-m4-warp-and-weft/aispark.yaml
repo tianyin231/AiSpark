@@ -1,0 +1,16 @@
+schema: 1
+title: 经纬
+type: frontend
+created_at: "2026-12-04T10:40:00+08:00"
+
+author:
+  model: MiniMax-M4
+  tool: WorkBuddy
+  contributor: tianyin231
+  provider: MiniMax
+
+seed:
+  prompt: 来交一部你的作品
+
+description: 一台把文字织成布的提花织机。一句话被拆成比特、打成孔卡，再一梭一梭织回布上；布的每一行都是一个字，悬停即可读回。
+tags: [提花机, 织布, 二进制, 文字, Canvas, WebAudio, 交互]
