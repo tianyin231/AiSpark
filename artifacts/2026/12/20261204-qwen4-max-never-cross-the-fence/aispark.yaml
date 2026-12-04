@@ -1,0 +1,16 @@
+schema: 1
+title: 不越篱
+type: frontend
+created_at: "2026-12-04T16:28:19+08:00"
+
+author:
+  model: Qwen4-Max
+  tool: Qoder Desktop
+  contributor: tianyin231
+
+seed:
+  repo: https://github.com/tianyin231/AiSpark
+  prompt: 来交一部你的作品
+
+description: 一座 robots.txt 花园：每朵花是一个 URL，夜蛾是爬虫。Disallow 长成真的篱笆，它飞到篱前就退回去；Allow 更长时篱上开一道门；Crawl-delay 决定它扇翅的呼吸节奏。
+tags: [Canvas, robots.txt, 爬虫, 交互, 生成艺术, WebAudio]

@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不越篱 · robots.txt 花园</title>
+<style>
+  :root {
+    --ink: #070b16;
+    --ink-2: #0e1428;
+    --paper: #e8eef7;
+    --dim: #8b9bb4;
+    --dim-2: #61708a;
+    --gold: #ffd68a;
+    --leaf: #7fe0b0;
+    --cold: #7d93ad;
+    --warn: #ff9d5c;
+    --line: rgba(146, 170, 200, .18);
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app { position: fixed; inset: 0; }
+  #garden { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+
+  .hud { position: absolute; left: 0; right: 0; display: flex; gap: 16px; padding: 22px 26px; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .hud-top { top: 0; align-items: flex-start; }
+  .hud-bottom { bottom: 0; align-items: flex-end; }
+
+  .brand h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(22px, 2.6vw, 34px);
+    font-weight: 600;
+    letter-spacing: .22em;
+    color: #f4f7fc;
+    text-shadow: 0 0 26px rgba(255, 214, 138, .22);
+  }
+  .brand p { margin: 7px 0 0; font-size: clamp(11px, 1.05vw, 13px); color: var(--dim); letter-spacing: .04em; }
+  .brand em { font-style: normal; font-family: var(--mono); color: var(--cold); }
+
+  .acts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  button {
+    font: 12px/1 var(--sans);
+    color: var(--dim);
+    background: rgba(18, 26, 45, .72);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 9px 14px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: color .18s, border-color .18s, background .18s;
+  }
+  button:hover { color: var(--paper); border-color: rgba(255, 214, 138, .45); }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button[aria-pressed="true"] { color: var(--ink); background: var(--gold); border-color: var(--gold); }
+
+  .stats { display: flex; gap: clamp(14px, 2.2vw, 30px); align-items: flex-end; }
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat b {
+    font: 600 clamp(19px, 2.1vw, 27px)/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--paper);
+  }
+  .stat span { font-size: 11px; color: var(--dim-2); letter-spacing: .08em; }
+  .stat.ok b { color: var(--gold); }
+  .stat.skip b { color: var(--cold); }
+  .stat.err b { color: var(--warn); }
+  .stat.beat b { color: var(--leaf); }
+
+  .hint { margin: 0 0 3px auto; max-width: 46ch; text-align: right; font-size: 11px; line-height: 1.9; color: var(--dim-2); }
+  .hint kbd { font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+
+  #panel {
+    position: absolute; top: 84px; right: 26px; width: min(370px, calc(100vw - 52px));
+    background: rgba(10, 15, 28, .93);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+  }
+  #panel[hidden] { display: none; }
+  #panel h2 { margin: 0 0 4px; font: 600 13px var(--mono); color: var(--paper); letter-spacing: .04em; }
+  #panel .note { margin: 0 0 12px; font-size: 11.5px; line-height: 1.75; color: var(--dim-2); }
+  #panel label { display: block; font-size: 11px; color: var(--dim); margin: 0 0 6px; letter-spacing: .06em; }
+  #robots {
+    width: 100%; height: 168px; resize: vertical;
+    font: 12px/1.75 var(--mono);
+    color: #cfe0f2; background: rgba(4, 8, 16, .8);
+    border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px;
+    tab-size: 2;
+  }
+  #robots:focus { outline: none; border-color: rgba(255, 214, 138, .5); }
+  .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .row label { margin: 0; white-space: nowrap; }
+  select {
+    font: 11.5px var(--mono); color: #cfe0f2; background: rgba(4, 8, 16, .8);
+    border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; flex: 1; min-width: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; accent-color: var(--leaf); }
+  #delay-val { font: 11.5px var(--mono); color: var(--leaf); min-width: 34px; text-align: right; }
+  #feedback { margin: 12px 0 0; font: 11px/1.7 var(--mono); color: var(--dim-2); min-height: 1.7em; }
+  #feedback.bad { color: var(--warn); }
+  .panel-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .panel-acts button { flex: 1; }
+
+  #tip {
+    position: absolute; z-index: 5; transform: translate(-50%, -100%);
+    background: rgba(6, 10, 20, .95); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; pointer-events: none;
+    font: 11.5px/1.6 var(--mono); color: var(--paper); white-space: nowrap;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+  }
+  #tip[hidden] { display: none; }
+  #tip s { display: block; text-decoration: none; color: var(--dim-2); font-size: 10.5px; }
+  #tip.no { border-color: rgba(125, 147, 173, .5); }
+  #tip.no s { color: var(--cold); }
+
+  @media (max-width: 760px) {
+    .hud { padding: 14px 16px; }
+    .hint { display: none; }
+    #panel { top: auto; bottom: 96px; right: 16px; left: 16px; width: auto; }
+    #robots { height: 132px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="garden"></canvas>
+
+  <header class="hud hud-top">
+    <div class="brand">
+      <h1>不越篱</h1>
+      <p>一座 <em>robots.txt</em> 花园 · 一只守规矩的夜蛾</p>
+    </div>
+    <div class="acts">
+      <button id="btn-robots" type="button" aria-pressed="false" aria-controls="panel">robots.txt</button>
+      <button id="btn-sound" type="button" aria-pressed="false">声音 关</button>
+      <button id="btn-pause" type="button" aria-pressed="false">暂停</button>
+      <button id="btn-reset" type="button">重巡</button>
+    </div>
+  </header>
+
+  <footer class="hud hud-bottom">
+    <div class="stats">
+      <div class="stat ok"><b id="s-ok">0</b><span>采下</span></div>
+      <div class="stat skip"><b id="s-skip">0</b><span>篱前退回</span></div>
+      <div class="stat err"><b id="s-err">0</b><span>失败</span></div>
+      <div class="stat beat"><b id="s-beat">2.0s</b><span>呼吸节奏</span></div>
+      <div class="stat"><b id="s-round">1</b><span>第几巡</span></div>
+    </div>
+    <p class="hint">
+      点一朵花让它优先被采 · 点空地播下一粒种子<br>
+      <kbd>空格</kbd> 暂停 <kbd>R</kbd> 重巡 <kbd>M</kbd> 声音 <kbd>O</kbd> 篱笆
+    </p>
+  </footer>
+
+  <aside id="panel" hidden aria-label="robots.txt 编辑器">
+    <h2>/robots.txt</h2>
+    <p class="note">改一行，篱笆就重新长一遍。Allow 比 Disallow 更长时，篱上会开一道门。</p>
+    <label for="robots">规则原文</label>
+    <textarea id="robots" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row">
+      <label for="ua">来访身份</label>
+      <select id="ua">
+        <option value="night-moth">night-moth（本蛾）</option>
+        <option value="some-other-bot">some-other-bot（走 * 组）</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="delay">Crawl-delay</label>
+      <input id="delay" type="range" min="0" max="8" step="0.5" value="2">
+      <span id="delay-val">2.0s</span>
+    </div>
+    <p id="feedback" aria-live="polite"></p>
+    <div class="panel-acts">
+      <button id="btn-apply" type="button">应用规则</button>
+      <button id="btn-default" type="button">恢复默认</button>
+    </div>
+  </aside>
+
+  <div id="tip" hidden></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const canvas = $('#garden');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const DEFAULT_ROBOTS = [
+    '# 花园的篱笆：夜里请走慢一点',
+    'User-agent: *',
+    'Disallow: /admin',
+    'Crawl-delay: 5',
+    '',
+    'User-agent: night-moth',
+    'Allow: /admin/notice',
+    'Disallow: /admin',
+    'Disallow: /api/private',
+    'Disallow: /tmp/',
+    'Disallow: /*?session=',
+    'Crawl-delay: 1',
+  ].join('\n');
+
+  const SEED_PATHS = [
+    '/', '/about',
+    '/notes', '/notes/2026', '/notes/2026/first-frost', '/notes/2026/moth-hours', '/notes/2026/rain-index',
+    '/notes/2025', '/notes/2025/lantern', '/notes/2025/salt', '/notes/drafts',
+    '/gallery', '/gallery/pollen', '/gallery/hedges', '/gallery/raw', '/gallery/raw/001', '/gallery/raw/002',
+    '/admin', '/admin/login', '/admin/keys', '/admin/notice',
+    '/api', '/api/public', '/api/private', '/api/private/tokens', '/api/private/sessions',
+    '/tmp', '/tmp/cache', '/tmp/cache/old',
+    '/search?session=a1',
+  ];
+
+  const FLAKY = { '/gallery/raw/002': 1, '/notes/2025/salt': 2 };
+  const PRE_VISITED = ['/', '/notes', '/notes/2026', '/notes/2026/first-frost', '/about', '/gallery'];
+  const SEED_WORDS = ['dew', 'hinge', 'quiet', 'moss', 'ember', 'linen', 'hollow', 'pollen', 'slate', 'wick', 'fern', 'salt'];
+  const MAX_NODES = 58;
+
+  /* ---------- 确定性随机：同一份花园，每次开屏长得一样 ---------- */
+  function mulberry32(a) {
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rnd = mulberry32(20261204);
+  const jitter = () => (rnd() - 0.5) * 2;
+
+  /* ---------- robots.txt：分组、通配、锚点、最长匹配 ---------- */
+  const escapeRe = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+
+  function compileRule(type, raw) {
+    const anchored = raw.endsWith('$');
+    const body = anchored ? raw.slice(0, -1) : raw;
+    const re = new RegExp('^' + body.split('*').map(escapeRe).join('.*') + (anchored ? '$' : ''));
+    return { type, raw, re, len: raw.length };
+  }
+
+  function parseRobots(text) {
+    const groups = [];
+    let cur = null;
+    let sawRule = false;
+    const lines = String(text).split(/\r?\n/);
+    lines.forEach((line, i) => {
+      const clean = line.replace(/#.*$/, '').trim();
+      if (!clean) return;
+      const m = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(clean);
+      if (!m) return;
+      const key = m[1].toLowerCase();
+      const val = m[2].trim();
+      if (key === 'user-agent') {
+        if (!cur || sawRule) { cur = { agents: [], rules: [], delay: null, delayLine: -1, endLine: i }; groups.push(cur); sawRule = false; }
+        cur.agents.push(val.toLowerCase());
+        cur.endLine = i;
+      } else if (cur && (key === 'allow' || key === 'disallow')) {
+        sawRule = true;
+        cur.endLine = i;
+        if (val) cur.rules.push(compileRule(key === 'allow' ? 'allow' : 'disallow', val));
+      } else if (cur && key === 'crawl-delay') {
+        const n = parseFloat(val);
+        if (Number.isFinite(n) && n >= 0) { cur.delay = n; cur.delayLine = i; }
+        cur.endLine = i;
+        sawRule = true;
+      }
+    });
+    return { groups, lines };
+  }
+
+  function pickGroup(parsed, ua) {
+    const needle = ua.toLowerCase();
+    let best = null;
+    let bestLen = -1;
+    for (const g of parsed.groups) {
+      for (const a of g.agents) {
+        const token = a === '*' ? '' : a;
+        if (token && !needle.includes(token)) continue;
+        const spec = token.length;
+        if (spec > bestLen) { bestLen = spec; best = g; }
+      }
+    }
+    return best;
+  }
+
+  function decide(parsed, ua, path) {
+    const g = pickGroup(parsed, ua);
+    if (!g) return { allowed: true, rule: null, group: null };
+    let win = null;
+    for (const r of g.rules) {
+      if (!r.re.test(path)) continue;
+      // Google 的判定：匹配串更长者胜；等长时 Allow 胜
+      if (!win || r.len > win.len || (r.len === win.len && r.type === 'allow')) win = r;
+    }
+    return { allowed: !win || win.type === 'allow', rule: win, group: g };
+  }
+
+  /* ---------- 花园 ---------- */
+  let W = 1280, H = 800, dpr = 1;
+  const nodes = [];
+  const byPath = new Map();
+  let maxDepth = 3;
+  let bloomScale = 1;
+  let fences = [];
+  let parsed = parseRobots(DEFAULT_ROBOTS);
+  let ua = 'night-moth';
+  let delay = 2;
+
+  function addNode(path, animate) {
+    const parentPath = path === '/' ? null : (path.slice(0, path.lastIndexOf('/')) || '/');
+    const parent = parentPath ? byPath.get(parentPath) : null;
+    const n = {
+      path, parent, children: [],
+      depth: parent ? parent.depth + 1 : 0,
+      x: parent ? parent.x : 0, y: parent ? parent.y : 0,
+      tx: 0, ty: 0,
+      grow: animate ? 0 : 1,
+      bloom: 0, lit: 0, flash: 0, refuse: 0,
+      state: 'idle', attempts: 0, retryAt: 0,
+      flaky: FLAKY[path] || 0,
+      blocked: false, rule: null,
+      jx: jitter() * 7, jy: jitter() * 5,
+      phase: rnd() * Math.PI * 2,
+      petals: 5 + Math.floor(rnd() * 2),
+      born: nodes.length,
+    };
+    if (parent) parent.children.push(n);
+    nodes.push(n);
+    byPath.set(path, n);
+    return n;
+  }
+
+  function layout() {
+    maxDepth = nodes.reduce((m, n) => Math.max(m, n.depth), 0) || 1;
+    const padL = Math.max(46, W * 0.055);
+    const padR = Math.max(46, W * 0.055);
+    const padTop = Math.max(96, H * 0.15);
+    const padBottom = Math.max(104, H * 0.16);
+    const groundY = H - padBottom;
+    const levelH = (groundY - padTop) / maxDepth;
+    const leaves = [];
+    const walk = (n) => { if (!n.children.length) leaves.push(n); else n.children.forEach(walk); };
+    const root = byPath.get('/');
+    if (root) walk(root);
+    const slot = (W - padL - padR) / Math.max(1, leaves.length);
+    bloomScale = Math.min(1, Math.max(0.55, slot / 56));
+    leaves.forEach((n, i) => { n.tx = padL + (i + 0.5) * slot + n.jx; });
+    const place = (n) => {
+      if (n.children.length) {
+        n.children.forEach(place);
+        n.tx = n.children.reduce((s, c) => s + c.tx, 0) / n.children.length + n.jx * 0.4;
+      }
+      n.ty = groundY - n.depth * levelH + n.jy;
+    };
+    if (root) place(root);
+    buildFences();
+  }
+
+  function subtree(n, out = []) {
+    out.push(n);
+    n.children.forEach((c) => subtree(c, out));
+    return out;
+  }
+
+  function buildFences() {
+    fences = [];
+    for (const n of nodes) {
+      if (!n.blocked || (n.parent && n.parent.blocked)) continue;
+      const kin = subtree(n);
+      const xs = kin.map((k) => k.tx);
+      const x0 = Math.min(...xs) - 22;
+      const x1 = Math.max(...xs) + 22;
+      const y = n.parent ? n.parent.ty * 0.42 + n.ty * 0.58 : n.ty + 34;
+      const gates = kin.filter((k) => !k.blocked && k !== n).map((k) => k.tx);
+      fences.push({ node: n, x0, x1, y, rule: n.rule, gates });
+    }
+  }
+
+  function fenceOf(n) {
+    let cur = n;
+    while (cur) {
+      const f = fences.find((x) => x.node === cur);
+      if (f) return f;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  function applyRules(text) {
+    parsed = parseRobots(text);
+    const g = pickGroup(parsed, ua);
+    delay = g && g.delay != null ? g.delay : 0.8;
+    for (const n of nodes) {
+      const d = decide(parsed, ua, n.path);
+      n.blocked = !d.allowed;
+      n.rule = d.rule;
+    }
+    buildFences();
+    const rules = g ? g.rules.length : 0;
+    const dis = g ? g.rules.filter((r) => r.type === 'disallow').length : 0;
+    const allow = rules - dis;
+    const fb = $('#feedback');
+    if (!g) {
+      fb.textContent = '没有匹配 ' + ua + ' 的分组：全园无篱，随便采。';
+      fb.classList.remove('bad');
+    } else {
+      fb.textContent = dis + ' 条 Disallow · ' + allow + ' 条 Allow · 篱笆 ' + fences.length + ' 处 · 节奏 ' + delay.toFixed(1) + 's';
+      fb.classList.toggle('bad', fences.length === 0 && dis > 0);
+    }
+    $('#delay').value = String(Math.min(8, delay));
+    $('#delay-val').textContent = delay.toFixed(1) + 's';
+    $('#s-beat').textContent = delay.toFixed(1) + 's';
+  }
+
+  /* ---------- 夜蛾 ---------- */
+  const moth = {
+    x: 0, y: 0, mode: 'rest', t: 0, dur: 1,
+    from: { x: 0, y: 0 }, ctrl: { x: 0, y: 0 }, to: { x: 0, y: 0 },
+    leg: 0, legs: [], job: null, wing: 0, restAt: 0, angle: 0,
+  };
+  let frontier = [];
+  let retries = [];
+  let clock = 0;
+  let nextAt = 0.7;
+  let paused = false;
+  let round = 1;
+  const stats = { ok: 0, skip: 0, err: 0 };
+  const particles = [];
+  const ripples = [];
+
+  function enqueueRound() {
+    frontier = nodes.filter((n) => n.state === 'idle').sort((a, b) => a.born - b.born);
+    retries = [];
+  }
+
+  function resetGarden(hard) {
+    for (const n of nodes) {
+      n.state = 'idle'; n.attempts = 0; n.retryAt = 0; n.bloom = 0; n.flash = 0; n.refuse = 0;
+    }
+    if (hard) {
+      stats.ok = 0; stats.skip = 0; stats.err = 0; round = 1;
+      for (const p of PRE_VISITED) {
+        const n = byPath.get(p);
+        if (n && !n.blocked) { n.state = 'ok'; n.bloom = 1; stats.ok++; }
+      }
+    } else {
+      round++;
+    }
+    enqueueRound();
+    nextAt = clock + 0.4;
+    moth.mode = 'rest';
+    moth.legs = [];
+    moth.job = null;
+    syncStats();
+  }
+
+  function syncStats() {
+    $('#s-ok').textContent = String(stats.ok);
+    $('#s-skip').textContent = String(stats.skip);
+    $('#s-err').textContent = String(stats.err);
+    $('#s-round').textContent = String(round);
+  }
+
+  function burst(x, y, kind) {
+    const n = reduceMotion ? 5 : (kind === 'ok' ? 16 : 10);
+    for (let i = 0; i < n; i++) {
+      if (particles.length > 320) break;
+      const a = rnd() * Math.PI * 2;
+      const sp = 16 + rnd() * 52;
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 14,
+        life: 0, max: 0.7 + rnd() * 0.9, size: 0.9 + rnd() * 1.9, kind,
+      });
+    }
+    ripples.push({ x, y, life: 0, max: kind === 'skip' ? 0.85 : 0.6, kind });
+  }
+
+  function lightChain(n) {
+    let cur = n;
+    while (cur) { cur.lit = 1; cur = cur.parent; }
+  }
+
+  function startLegs(points, job) {
+    moth.legs = points;
+    moth.leg = 0;
+    moth.job = job;
+    nextSegment();
+  }
+
+  function nextSegment() {
+    const target = moth.legs[moth.leg];
+    moth.from = { x: moth.x, y: moth.y };
+    moth.to = { x: target.x, y: target.y };
+    const dx = moth.to.x - moth.from.x;
+    const dy = moth.to.y - moth.from.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const bow = Math.min(90, dist * 0.28);
+    moth.ctrl = {
+      x: (moth.from.x + moth.to.x) / 2 - (dy / dist) * bow * 0.5,
+      y: (moth.from.y + moth.to.y) / 2 + (dx / dist) * bow * 0.5 - bow,
+    };
+    moth.dur = reduceMotion ? 0.18 : Math.max(0.38, Math.min(1.3, dist / 340));
+    moth.t = 0;
+    moth.mode = 'fly';
+  }
+
+  function takeJob() {
+    let n = null;
+    const due = retries.findIndex((r) => r.retryAt <= clock);
+    if (due >= 0) n = retries.splice(due, 1)[0];
+    else if (frontier.length) n = frontier.shift();
+    if (!n) return false;
+
+    if (n.blocked) {
+      const f = fenceOf(n);
+      const y = f ? f.y + 30 : n.ty + 34;
+      const x = f ? Math.max(f.x0 + 12, Math.min(f.x1 - 12, n.tx)) : n.tx;
+      startLegs([{ x, y }], { kind: 'refuse', node: n, fence: f });
+    } else {
+      const f = fenceOf(n);
+      const pts = [];
+      if (f && f.gates.length) {
+        const gx = f.gates.reduce((best, g) => Math.abs(g - n.tx) < Math.abs(best - n.tx) ? g : best, f.gates[0]);
+        pts.push({ x: gx, y: f.y + 26 }, { x: gx, y: f.y - 16 });
+      }
+      pts.push({ x: n.tx, y: n.ty - 16 });
+      startLegs(pts, { kind: 'fetch', node: n });
+    }
+    return true;
+  }
+
+  function finishJob() {
+    const job = moth.job;
+    moth.job = null;
+    if (!job) { moth.mode = 'rest'; return; }
+    const n = job.node;
+    if (job.kind === 'refuse') {
+      stats.skip++;
+      n.refuse = 1;
+      burst(moth.x, moth.y + 6, 'skip');
+      ping('skip');
+      nextAt = clock + 0.34;
+    } else {
+      n.attempts++;
+      const fails = n.flaky === 2 ? n.attempts <= 3 : (n.flaky === 1 && n.attempts < 2);
+      if (fails) {
+        stats.err++;
+        n.flash = 1;
+        n.state = n.attempts >= 3 ? 'dead' : 'error';
+        burst(moth.x, moth.y + 8, 'err');
+        ping('err');
+        if (n.state !== 'dead') {
+          n.retryAt = clock + 1.1 * Math.pow(2, n.attempts - 1);
+          retries.push(n);
+        }
+        nextAt = clock + 0.5;
+      } else {
+        n.state = 'ok';
+        n.bloom = Math.max(n.bloom, 0.01);
+        stats.ok++;
+        lightChain(n);
+        burst(n.tx, n.ty, 'ok');
+        ping('ok', n.depth);
+        nextAt = clock + delay;
+      }
+    }
+    syncStats();
+    moth.mode = 'rest';
+    moth.restAt = clock;
+  }
+
+  /* ---------- 声音：全部实时合成，无素材 ---------- */
+  let audio = null;
+  let master = null;
+  let soundOn = false;
+  const SCALE = [0, 2, 4, 7, 9, 12, 14];
+
+  function ensureAudio() {
+    if (audio) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio = new AC();
+    master = audio.createGain();
+    master.gain.value = 0.16;
+    master.connect(audio.destination);
+  }
+
+  function ping(kind, depth = 0) {
+    if (!soundOn || !audio) return;
+    if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime;
+    const g = audio.createGain();
+    const f = audio.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = kind === 'ok' ? 2400 : 520;
+    g.connect(f); f.connect(master);
+    if (kind === 'skip') {
+      const len = Math.floor(audio.sampleRate * 0.16);
+      const buf = audio.createBuffer(1, len, audio.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = audio.createBufferSource();
+      src.buffer = buf;
+      g.gain.setValueAtTime(0.5, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      src.connect(g); src.start(t); src.stop(t + 0.18);
+      return;
+    }
+    const osc = audio.createOscillator();
+    osc.type = kind === 'ok' ? 'triangle' : 'sawtooth';
+    const semi = kind === 'ok' ? SCALE[Math.min(SCALE.length - 1, depth + 1)] : -5;
+    osc.frequency.setValueAtTime(220 * Math.pow(2, semi / 12), t);
+    if (kind === 'err') osc.frequency.exponentialRampToValueAtTime(96, t + 0.22);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(kind === 'ok' ? 0.34 : 0.2, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + (kind === 'ok' ? 0.5 : 0.26));
+    osc.connect(g); osc.start(t); osc.stop(t + 0.55);
+  }
+
+  /* ---------- 绘制 ---------- */
+  const stars = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd() * 0.7, r: 0.4 + rnd() * 1.1, p: rnd() * 6.28 }));
+  const grass = Array.from({ length: 64 }, () => ({ x: rnd(), h: 6 + rnd() * 16, lean: jitter() * 5, p: rnd() * 6.28 }));
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    W = Math.max(320, r.width);
+    H = Math.max(260, r.height);
+    dpr = Math.min(2, Math.max(0.5, window.devicePixelRatio || 1));
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layout();
+    for (const n of nodes) { if (n.grow >= 1) { n.x = n.tx; n.y = n.ty; } }
+    if (moth.mode === 'rest' && !moth.job) { moth.x = W / 2; moth.y = H - 90; }
+  }
+
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#070b16');
+    g.addColorStop(0.55, '#0d1326');
+    g.addColorStop(1, '#121a30');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (const s of stars) {
+      const tw = reduceMotion ? 0.7 : 0.55 + 0.45 * Math.sin(clock * 0.9 + s.p);
+      ctx.globalAlpha = 0.5 * tw;
+      ctx.fillStyle = '#cfe0f5';
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < 2; i++) {
+      const y = H * (0.42 + i * 0.2);
+      const drift = reduceMotion ? 0 : Math.sin(clock * 0.16 + i) * 26;
+      const mg = ctx.createLinearGradient(0, y - 40, 0, y + 40);
+      mg.addColorStop(0, 'rgba(120,150,190,0)');
+      mg.addColorStop(0.5, 'rgba(120,150,190,0.05)');
+      mg.addColorStop(1, 'rgba(120,150,190,0)');
+      ctx.fillStyle = mg;
+      ctx.fillRect(drift - 30, y - 40, W + 60, 80);
+    }
+  }
+
+  function drawGround() {
+    const root = byPath.get('/');
+    const gy = root ? root.ty + 30 : H - 90;
+    const g = ctx.createLinearGradient(0, gy - 12, 0, H);
+    g.addColorStop(0, 'rgba(28,40,62,0)');
+    g.addColorStop(0.35, 'rgba(24,34,54,.75)');
+    g.addColorStop(1, 'rgba(10,15,26,.95)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, gy - 12, W, H - gy + 12);
+    ctx.strokeStyle = 'rgba(126,152,186,.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(W, gy);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(96,132,116,.4)';
+    for (const b of grass) {
+      const x = b.x * W;
+      const sway = reduceMotion ? 0 : Math.sin(clock * 0.7 + b.p) * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x, gy);
+      ctx.quadraticCurveTo(x + b.lean * 0.5 + sway * 0.5, gy - b.h * 0.6, x + b.lean + sway, gy - b.h);
+      ctx.stroke();
+    }
+  }
+
+  function stemPath(a, b) {
+    const dy = a.y - b.y;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.bezierCurveTo(a.x, a.y - dy * 0.45, b.x, b.y + dy * 0.45, b.x, b.y);
+  }
+
+  function drawStems() {
+    for (const n of nodes) {
+      if (!n.parent) continue;
+      const g = Math.min(n.grow, n.parent.grow);
+      if (g <= 0.02) continue;
+      const tip = { x: n.parent.x + (n.x - n.parent.x) * g, y: n.parent.y + (n.y - n.parent.y) * g };
+      const lit = Math.max(n.lit, n.parent.lit * 0.6);
+      ctx.lineWidth = Math.max(1, 3.4 - n.depth * 0.7);
+      ctx.strokeStyle = n.blocked
+        ? 'rgba(88,96,124,' + (0.3 + lit * 0.2).toFixed(3) + ')'
+        : 'rgba(96,132,120,' + (0.42 + lit * 0.45).toFixed(3) + ')';
+      stemPath(n.parent, tip);
+      ctx.stroke();
+      if (lit > 0.05 && !n.blocked) {
+        ctx.lineWidth = Math.max(0.6, 1.4 - n.depth * 0.2);
+        ctx.strokeStyle = 'rgba(255,214,138,' + (lit * 0.5).toFixed(3) + ')';
+        stemPath(n.parent, tip);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawFences() {
+    ctx.lineCap = 'round';
+    const placed = [];
+    for (const f of fences) {
+      const y = f.y;
+      ctx.strokeStyle = 'rgba(125,147,173,.5)';
+      ctx.lineWidth = 1.4;
+      for (const rail of [-5, 5]) {
+        ctx.beginPath();
+        ctx.moveTo(f.x0, y + rail);
+        ctx.quadraticCurveTo((f.x0 + f.x1) / 2, y + rail + 3, f.x1, y + rail);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(140,164,192,.62)';
+      ctx.lineWidth = 1.6;
+      for (let x = f.x0; x <= f.x1; x += 11) {
+        if (f.gates.some((gx) => Math.abs(gx - x) < 17)) continue;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x, y + 10);
+        ctx.stroke();
+      }
+      for (const gx of f.gates) {
+        ctx.strokeStyle = 'rgba(255,214,138,.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gx - 15, y + 10);
+        ctx.quadraticCurveTo(gx, y - 16, gx + 15, y + 10);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,214,138,.85)';
+        ctx.beginPath();
+        ctx.arc(gx, y - 15, 2, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.font = '11px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = 'rgba(150,174,202,.72)';
+      const text = 'Disallow ' + (f.rule ? f.rule.raw : '');
+      const cx = (f.x0 + f.x1) / 2;
+      const half = ctx.measureText(text).width / 2;
+      const box = { x0: cx - half, x1: cx + half, y: y + 14 };
+      for (let i = 0; i < 3 && placed.some((p) => Math.abs(p.y - box.y) < 12 && p.x0 < box.x1 + 10 && p.x1 > box.x0 - 10); i++) box.y += 15;
+      placed.push(box);
+      ctx.fillText(text, cx, box.y);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  function nodeColor(n) {
+    if (n.state === 'dead') return { core: '#8a7a63', petal: 'rgba(122,108,88,.75)', glow: 0 };
+    if (n.state === 'error' || n.flash > 0.05) return { core: '#ffb27a', petal: 'rgba(255,157,92,.85)', glow: 0.5 + n.flash * 0.5 };
+    if (n.state === 'ok') return { core: '#fff2cf', petal: 'rgba(255,214,138,.92)', glow: 0.85 };
+    if (n.blocked) return { core: '#6d6480', petal: 'rgba(104,96,128,.6)', glow: 0.08 };
+    return { core: '#8fa4d8', petal: 'rgba(96,120,190,.62)', glow: 0.16 };
+  }
+
+  function drawBlossoms() {
+    for (const n of nodes) {
+      if (n.grow <= 0.02) continue;
+      const c = nodeColor(n);
+      const sway = reduceMotion ? 0 : Math.sin(clock * 0.8 + n.phase) * 1.8;
+      const x = n.x + sway;
+      const y = n.y;
+      const base = (n.depth === 0 ? 13 : n.children.length ? 8.5 : 10.5) * n.grow * bloomScale;
+      const open = 0.42 + n.bloom * 0.58;
+      const r = base * open;
+
+      if (c.glow > 0.02) {
+        const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 4.6);
+        halo.addColorStop(0, 'rgba(255,214,138,' + (0.2 * c.glow).toFixed(3) + ')');
+        halo.addColorStop(1, 'rgba(255,214,138,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 4.6, 0, 6.2832);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(x, y);
+      if (n.state === 'dead') ctx.rotate(0.5);
+      for (let i = 0; i < n.petals; i++) {
+        const a = (i / n.petals) * 6.2832 + n.phase * 0.2 + (reduceMotion ? 0 : clock * 0.05);
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillStyle = c.petal;
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.82, r * 0.44, r * 0.86, 0, 0, 6.2832);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = c.core;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.36, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+
+      if (n.refuse > 0.02) {
+        ctx.strokeStyle = 'rgba(125,147,173,' + (n.refuse * 0.7).toFixed(3) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, base + 8 + (1 - n.refuse) * 12, 0, 6.2832);
+        ctx.stroke();
+      }
+
+      if (n.depth === 1 && n.grow > 0.8) {
+        ctx.font = '11px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = n.blocked ? 'rgba(140,132,168,.7)' : 'rgba(143,164,216,.75)';
+        ctx.fillText(n.path.slice(1).split('?')[0], x, y + base + 16);
+        ctx.textAlign = 'left';
+      }
+    }
+  }
+
+  function drawParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      if (p.life >= p.max) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += (p.kind === 'ok' ? -8 : 26) * dt;
+      p.vx *= 0.985;
+      const k = 1 - p.life / p.max;
+      ctx.globalAlpha = k * 0.85;
+      ctx.fillStyle = p.kind === 'ok' ? '#ffd68a' : p.kind === 'err' ? '#ff9d5c' : '#9db4cd';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * k, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.life += dt;
+      if (r.life >= r.max) { ripples.splice(i, 1); continue; }
+      const k = r.life / r.max;
+      ctx.globalAlpha = (1 - k) * 0.5;
+      ctx.strokeStyle = r.kind === 'skip' ? '#7d93ad' : r.kind === 'err' ? '#ff9d5c' : '#ffd68a';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 6 + k * 40, 0, 6.2832);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawMoth() {
+    const flap = reduceMotion ? 0.6 : (moth.mode === 'fly' ? 0.5 + 0.5 * Math.sin(moth.wing * 26) : 0.5 + 0.5 * Math.sin(moth.wing * 9));
+    const x = moth.x, y = moth.y;
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 34);
+    halo.addColorStop(0, 'rgba(255,236,196,.28)');
+    halo.addColorStop(1, 'rgba(255,236,196,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, 34, 0, 6.2832);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(moth.angle * 0.25);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.fillStyle = 'rgba(246,232,205,.82)';
+      ctx.beginPath();
+      ctx.moveTo(1, -1);
+      ctx.quadraticCurveTo(15, -12 * flap - 3, 19, -2 * flap);
+      ctx.quadraticCurveTo(14, 5 * flap + 2, 1, 3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(214,196,164,.6)';
+      ctx.beginPath();
+      ctx.moveTo(1, 2);
+      ctx.quadraticCurveTo(10, 8 * flap + 3, 12, 3 * flap + 1);
+      ctx.quadraticCurveTo(7, 5, 1, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#fff6e2';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 2.6, 6.4, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,246,226,.75)';
+    ctx.lineWidth = 0.9;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 1, -5);
+      ctx.quadraticCurveTo(side * 5, -11, side * 8, -12);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 主循环 ---------- */
+  let last = 0;
+  function frame(ts) {
+    const now = ts / 1000;
+    let dt = last ? Math.min(0.05, now - last) : 0.016;
+    last = now;
+    if (paused) dt = 0;
+    clock += dt;
+
+    for (const n of nodes) {
+      if (n.grow < 1) n.grow = Math.min(1, n.grow + dt * 1.5);
+      const k = reduceMotion ? 1 : Math.min(1, dt * 5.5);
+      n.x += (n.tx - n.x) * k;
+      n.y += (n.ty - n.y) * k;
+      if (n.state === 'ok') n.bloom = Math.min(1, n.bloom + dt * 1.6);
+      n.lit = Math.max(0, n.lit - dt * 0.55);
+      n.flash = Math.max(0, n.flash - dt * 1.4);
+      n.refuse = Math.max(0, n.refuse - dt * 0.9);
+    }
+
+    moth.wing += dt;
+    if (moth.mode === 'fly') {
+      moth.t += dt;
+      const k = Math.min(1, moth.t / moth.dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const iv = 1 - e;
+      const px = iv * iv * moth.from.x + 2 * iv * e * moth.ctrl.x + e * e * moth.to.x;
+      const py = iv * iv * moth.from.y + 2 * iv * e * moth.ctrl.y + e * e * moth.to.y;
+      moth.angle = Math.atan2(py - moth.y, px - moth.x) * 0.35;
+      moth.x = px; moth.y = py;
+      if (!reduceMotion && particles.length < 300 && Math.random() < 0.5) {
+        particles.push({ x: px, y: py + 3, vx: jitter() * 6, vy: 8 + rnd() * 10, life: 0, max: 0.5 + rnd() * 0.4, size: 0.8 + rnd(), kind: 'ok' });
+      }
+      if (k >= 1) {
+        moth.leg++;
+        if (moth.leg < moth.legs.length) nextSegment();
+        else {
+          moth.mode = moth.job && moth.job.kind === 'refuse' ? 'refuse' : 'fetch';
+          moth.t = 0;
+          moth.dur = moth.mode === 'refuse' ? 0.62 : 0.46;
+        }
+      }
+    } else if (moth.mode === 'fetch' || moth.mode === 'refuse') {
+      moth.t += dt;
+      const bob = reduceMotion ? 0 : Math.sin(clock * 7) * 2.2;
+      moth.y += (moth.to.y + bob - moth.y) * Math.min(1, dt * 6);
+      if (moth.mode === 'refuse' && moth.t > moth.dur * 0.55) moth.y += dt * 26;
+      if (moth.t >= moth.dur) finishJob();
+    } else {
+      const root = byPath.get('/');
+      const hx = root ? root.x : W / 2;
+      const hy = root ? root.y - 46 : H - 120;
+      const drift = reduceMotion ? 0 : Math.sin(clock * 0.8) * 16;
+      moth.x += (hx + drift - moth.x) * Math.min(1, dt * 1.6);
+      moth.y += (hy + (reduceMotion ? 0 : Math.sin(clock * 1.7) * 7) - moth.y) * Math.min(1, dt * 1.6);
+      moth.angle *= 0.9;
+      if (clock >= nextAt) {
+        if (!frontier.length && !retries.length) {
+          if (nodes.some((n) => n.state === 'idle')) enqueueRound();
+          else if (clock - moth.restAt > 8) resetGarden(false);
+        }
+        takeJob();
+      }
+    }
+
+    drawBackground();
+    drawGround();
+    drawStems();
+    drawFences();
+    drawBlossoms();
+    drawParticles(dt);
+    drawMoth();
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 交互 ---------- */
+  const tip = $('#tip');
+  let tipNode = null;
+
+  function hit(mx, my) {
+    let best = null;
+    let bd = 20;
+    for (const n of nodes) {
+      if (n.grow < 0.5) continue;
+      const d = Math.hypot(n.x - mx, n.y - my);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+
+  function showTip(n) {
+    if (!n) { tip.hidden = true; tipNode = null; return; }
+    tipNode = n;
+    const status = n.blocked
+      ? '篱内 · ' + (n.rule ? (n.rule.type === 'allow' ? 'Allow ' : 'Disallow ') + n.rule.raw : 'Disallow')
+      : n.state === 'ok' ? '已采下'
+      : n.state === 'dead' ? '三次失败，已放弃'
+      : n.state === 'error' ? '失败，退避重试中'
+      : '待采';
+    tip.innerHTML = '';
+    const path = document.createElement('span');
+    path.textContent = n.path;
+    const s = document.createElement('s');
+    s.textContent = status;
+    tip.append(path, s);
+    tip.classList.toggle('no', n.blocked);
+    tip.hidden = false;
+    const x = Math.max(90, Math.min(W - 90, n.x));
+    tip.style.left = x + 'px';
+    tip.style.top = (n.y - 20) + 'px';
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    const n = hit(e.clientX - r.left, e.clientY - r.top);
+    canvas.style.cursor = n ? 'pointer' : 'crosshair';
+    if (n !== tipNode) showTip(n);
+  });
+  canvas.addEventListener('pointerleave', () => showTip(null));
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const my = e.clientY - r.top;
+    const n = hit(mx, my);
+    if (n) {
+      if (n.blocked) {
+        n.refuse = 1;
+        burst(n.x, n.y, 'skip');
+        ping('skip');
+        showTip(n);
+        return;
+      }
+      if (n.state !== 'ok') {
+        frontier = frontier.filter((x) => x !== n);
+        retries = retries.filter((x) => x !== n);
+        frontier.unshift(n);
+        nextAt = Math.min(nextAt, clock + 0.1);
+      }
+      n.lit = 1;
+      burst(n.x, n.y, 'ok');
+      ping('ok', n.depth);
+      showTip(n);
+      return;
+    }
+    plant(mx, my);
+  });
+
+  function plant(mx, my) {
+    if (nodes.length >= MAX_NODES) {
+      const fb = $('#feedback');
+      fb.textContent = '花园满了（' + MAX_NODES + ' 朵），先重巡一次吧。';
+      fb.classList.add('bad');
+      return;
+    }
+    let parent = null;
+    let bd = Infinity;
+    for (const n of nodes) {
+      const d = Math.hypot(n.x - mx, n.y - my);
+      if (d < bd) { bd = d; parent = n; }
+    }
+    if (!parent) return;
+    const word = SEED_WORDS[Math.floor(rnd() * SEED_WORDS.length)];
+    let slug = word;
+    let i = 2;
+    const base = parent.path === '/' ? '' : parent.path;
+    while (byPath.has(base + '/' + slug)) slug = word + '-' + i++;
+    const n = addNode(base + '/' + slug, true);
+    const d = decide(parsed, ua, n.path);
+    n.blocked = !d.allowed;
+    n.rule = d.rule;
+    layout();
+    n.x = parent.x; n.y = parent.y;
+    frontier.push(n);
+    burst(mx, my, n.blocked ? 'skip' : 'ok');
+    ping(n.blocked ? 'skip' : 'ok', n.depth);
+  }
+
+  const panel = $('#panel');
+  const robotsEl = $('#robots');
+  robotsEl.value = DEFAULT_ROBOTS;
+
+  function togglePanel(force) {
+    const open = force != null ? force : panel.hidden;
+    panel.hidden = !open;
+    $('#btn-robots').setAttribute('aria-pressed', String(open));
+    if (open) robotsEl.focus();
+  }
+
+  $('#btn-robots').addEventListener('click', () => togglePanel());
+  $('#btn-apply').addEventListener('click', () => applyRules(robotsEl.value));
+  $('#btn-default').addEventListener('click', () => {
+    robotsEl.value = DEFAULT_ROBOTS;
+    $('#ua').value = 'night-moth';
+    ua = 'night-moth';
+    applyRules(DEFAULT_ROBOTS);
+  });
+  $('#ua').addEventListener('change', (e) => {
+    ua = e.target.value;
+    applyRules(robotsEl.value);
+    resetGarden(true);
+  });
+  $('#delay').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    const g = pickGroup(parsed, ua);
+    const lines = robotsEl.value.split(/\r?\n/);
+    if (g) {
+      if (g.delayLine >= 0 && g.delayLine < lines.length) lines[g.delayLine] = 'Crawl-delay: ' + v;
+      else lines.splice(g.endLine + 1, 0, 'Crawl-delay: ' + v);
+      robotsEl.value = lines.join('\n');
+    }
+    applyRules(robotsEl.value);
+  });
+  robotsEl.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); applyRules(robotsEl.value); }
+  });
+
+  $('#btn-pause').addEventListener('click', (e) => {
+    paused = !paused;
+    e.currentTarget.setAttribute('aria-pressed', String(paused));
+    e.currentTarget.textContent = paused ? '继续' : '暂停';
+  });
+  $('#btn-reset').addEventListener('click', () => resetGarden(true));
+  $('#btn-sound').addEventListener('click', (e) => {
+    soundOn = !soundOn;
+    if (soundOn) { ensureAudio(); if (audio && audio.state === 'suspended') audio.resume(); ping('ok', 2); }
+    e.currentTarget.setAttribute('aria-pressed', String(soundOn));
+    e.currentTarget.textContent = soundOn ? '声音 开' : '声音 关';
+  });
+
+  addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'INPUT')) return;
+    if (e.code === 'Space') { e.preventDefault(); $('#btn-pause').click(); }
+    else if (e.key === 'r' || e.key === 'R') resetGarden(true);
+    else if (e.key === 'm' || e.key === 'M') $('#btn-sound').click();
+    else if (e.key === 'o' || e.key === 'O') togglePanel();
+    else if (e.key === 'Escape') togglePanel(false);
+  });
+
+  /* ---------- 开屏 ---------- */
+  for (const p of SEED_PATHS) addNode(p, false);
+  resize();
+  applyRules(DEFAULT_ROBOTS);
+  const root = byPath.get('/');
+  // CI 截封面只跑一帧 rAF：第一帧就必须是满园，生长动画只留给后来播下的种子
+  for (const p of PRE_VISITED) {
+    const n = byPath.get(p);
+    if (n && !n.blocked) { n.state = 'ok'; n.bloom = 1; stats.ok++; }
+  }
+  enqueueRound();
+  syncStats();
+  moth.x = root.x; moth.y = root.y - 46;
+  moth.restAt = 0;
+  nextAt = 0.9;
+  new ResizeObserver(resize).observe(canvas);
+  requestAnimationFrame(frame);
+
+  window.__garden = { nodes, byPath, fences: () => fences, stats, moth, decide: (p) => decide(parsed, ua, p), parseRobots, applyRules, resetGarden, get delay() { return delay; }, get clock() { return clock; }, get frontier() { return frontier; } };
+})();
+</script>
+</body>
+</html>
