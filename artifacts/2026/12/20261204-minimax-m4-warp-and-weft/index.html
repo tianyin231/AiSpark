@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>经纬 · 提花织机</title>
+<style>
+  :root{
+    --bg:#15110e; --panel:#1b1612; --line:#2e261f;
+    --ink:#efe6d4; --dim:#a89d88; --faint:#7b7162; --accent:#d8573c;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    display:grid;grid-template-columns:minmax(0,1fr) 348px;overflow:hidden;
+  }
+  #loom{position:relative;min-width:0;min-height:0}
+  #cv{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+  aside{border-left:1px solid var(--line);background:var(--panel);padding:28px 26px 20px;overflow:auto}
+  h1{font:600 34px/1.1 "Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;letter-spacing:.34em;margin:0 0 8px}
+  .sub{color:var(--dim);font-size:11px;letter-spacing:.26em;margin-bottom:18px}
+  .lead{color:#d2c6b0;font-size:13px;margin:0 0 18px}
+  textarea{
+    width:100%;resize:none;background:#120e0b;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+    padding:10px 12px;font:inherit;line-height:1.6;outline:none;
+  }
+  textarea:focus{border-color:#5a4a3a}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+  button{
+    background:#241d17;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+    padding:6px 13px;font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s;
+  }
+  button:hover{background:#2e251d;border-color:#4a3d30}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#e4664b}
+  .group{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px}
+  .group .k{color:var(--faint);font-size:11px;letter-spacing:.2em;min-width:28px}
+  #pals{display:flex;gap:5px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);cursor:pointer;color:var(--dim);font-size:11.5px;white-space:nowrap}
+  .chip i{width:9px;height:9px;border-radius:50%;display:block}
+  .chip.on{border-color:#6a5846;color:var(--ink);background:#241d17}
+  label.ck{display:inline-flex;align-items:center;gap:6px;color:var(--dim);cursor:pointer;font-size:13px}
+  label.ck input{accent-color:var(--accent)}
+  .read{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0 12px;min-height:96px;font-size:13px}
+  .read .big{font-size:20px;letter-spacing:.08em}
+  .read .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--dim);font-size:12px}
+  .read .dim{color:var(--faint)}
+  .stat{color:var(--dim);font-size:12px;margin-bottom:4px}
+  .stat b{color:var(--ink);font-weight:600}
+  .queue{color:var(--faint);font-size:12px;min-height:20px;word-break:break-all}
+  .keys{color:var(--faint);font-size:11.5px;line-height:1.9;margin-top:14px}
+  kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--dim);background:#120e0b}
+  #overlay{position:fixed;inset:0;background:rgba(10,8,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9;padding:24px}
+  #overlay[hidden]{display:none}
+  #overlay img{max-width:min(86vw,760px);max-height:74vh;border:1px solid var(--line);border-radius:4px}
+  #overlay p{color:var(--dim);font-size:12px;margin:0}
+  @media (max-width:860px){
+    html,body{height:auto;overflow:auto}
+    body{grid-template-columns:minmax(0,1fr)}
+    #loom{height:68vh;min-height:380px}
+    aside{border-left:0;border-top:1px solid var(--line)}
+  }
+</style>
+</head>
+<body>
+<div id="loom"><canvas id="cv"></canvas></div>
+
+<aside>
+  <h1>经纬</h1>
+  <div class="sub">WARP &amp; WEFT · 提花织机</div>
+  <p class="lead">提花机是二进制机器的祖先。每根经线只有「提」与「不提」两种状态——一，或零。输入一句话，它被拆成比特、打成孔卡，再一梭一梭织回布上。布的每一行都是一个字，悬停即可读回。</p>
+
+  <textarea id="in" rows="2" placeholder="输入一句话，回车织入…（Shift+Enter 换行）"></textarea>
+  <div class="btns">
+    <button class="primary" id="weave">织入</button>
+    <button id="undo">拆一行</button>
+    <button id="clear">清空</button>
+    <button id="print">拓印</button>
+  </div>
+
+  <div class="group"><span class="k">配色</span><span id="pals"></span></div>
+  <div class="group">
+    <span class="k">织机</span>
+    <label class="ck"><input type="checkbox" id="auto" checked>自动织</label>
+    <label class="ck"><input type="checkbox" id="snd" checked>声音</label>
+  </div>
+
+  <div class="read" id="read"></div>
+  <div class="stat" id="stat"></div>
+  <div class="queue" id="queue"></div>
+
+  <div class="keys">
+    <kbd>空格</kbd> 织一行　<kbd>退格</kbd> 拆一行　<kbd>C</kbd> 换色　<kbd>M</kbd> 静音<br>
+    点击布面某一行，把那一行及以下的线拆回待织（不会自动重织）
+  </div>
+</aside>
+
+<div id="overlay" hidden>
+  <img id="shot" alt="拓印">
+  <p>布已拓下。右键图片可另存为 PNG。</p>
+  <button id="close">收起</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ───────── 常量与工具 ───────── */
+const C = 48;            // 经线数：左 24 根 + 右 24 根镜像。一个汉字 = UTF-8 三字节 = 24 孔，正好一行
+const HALF = 24;
+const PRESET = '经纬之间，一句话被拆成比特，\n又被织回时间。\n孔是零，提线是一，\n布是它们的记忆。';
+const enc = new TextEncoder();
+const dec = new TextDecoder('utf-8');
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = (r) => '#' + r.map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((v, i) => v + (B[i] - v) * t)); };
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const hexOf = (bytes) => Array.from(bytes).map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ') || '—';
+
+/* 经线（生丝）与纬线色带：每一行布取色带上的一点，织出渐变 */
+const PALETTES = [
+  { name: '朱砂', warp: '#fbf3e2', weft: ['#c84027', '#ea6b38', '#f3a740', '#efd26c'], bg: '#17120e', paper: '#f1e3c6' },
+  { name: '靛青', warp: '#f4f1e8', weft: ['#2a5a8c', '#3f7fae', '#6fa9c4', '#b6d2d4'], bg: '#10141a', paper: '#e8ecea' },
+  { name: '苔绿', warp: '#f7f0da', weft: ['#4a6b3a', '#76904a', '#b0a84e', '#d9c577'], bg: '#12140f', paper: '#ebe7cc' },
+  { name: '月白', warp: '#edf1f5', weft: ['#39405c', '#5a638c', '#8b8fb4', '#c4c0d6'], bg: '#111218', paper: '#e4e4ea' },
+];
+
+/* ───────── 状态 ───────── */
+const state = {
+  rows: [], queue: [], ghosts: [],
+  auto: true, sound: true, pal: 0, hover: -1, manualOnce: false,
+  W: 0, H: 0, s: 15, dpr: 1, clothX: 0, clothTop: 134, clothW: C * 15, visibleH: 0, scrollY: 0,
+  weaving: null, dir: 1,
+};
+
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const clothCv = document.createElement('canvas'), cctx = clothCv.getContext('2d');
+let warpCols = [];
+
+/* ───────── 编码：字 → 字节 → 比特 → 孔卡 ───────── */
+function rowFromBits(ch, bits, bytes, extra) {
+  const full = new Uint8Array(C);
+  for (let i = 0; i < HALF; i++) { const v = bits[i % bits.length]; full[i] = v; full[C - 1 - i] = v; }  // 镜像成对称纹样
+  return Object.assign({ ch, bits: full, bytes, spacer: false, weft: '#888' }, extra);
+}
+function rowsFor(ch) {
+  if (ch === '\n') {                       // 换行 = 一行平纹，作间隔
+    const bits = new Uint8Array(C);
+    for (let i = 0; i < C; i++) bits[i] = (i + state.rows.length) % 2;
+    return [{ ch, bits, bytes: new Uint8Array(0), spacer: true, weft: '#8c8272' }];
+  }
+  const bytes = enc.encode(ch);
+  const bits = [];
+  for (const b of bytes) for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1);
+  if (bytes.length <= 3) return [rowFromBits(ch, bits, bytes)];
+  // 四字节字符（表情符号等）：前三个字节一行，第四个字节续一行
+  return [
+    rowFromBits(ch, bits.slice(0, 24), bytes.slice(0, 3)),
+    rowFromBits('', bits.slice(24, 32), bytes.slice(3), { cont: true }),
+  ];
+}
+
+/* 读布：只看左半的孔还原字节；若首字节是四字节引导位，则接上下一行 */
+function decodeRow(r) {
+  const row = state.rows[r];
+  if (!row) return '';
+  if (row.spacer) return '（平纹间隔行）';
+  const byte = (k) => { let v = 0; for (let i = 0; i < 8; i++) v = (v << 1) | row.bits[k * 8 + i]; return v; };
+  const b0 = byte(0);
+  const n = b0 < 0x80 ? 1 : b0 < 0xe0 ? 2 : b0 < 0xf0 ? 3 : 4;
+  const out = new Uint8Array(n);
+  for (let k = 0; k < 3 && k < n; k++) out[k] = byte(k);
+  if (n === 4) {
+    const next = state.rows[r + 1];
+    let v = 0x3f;                                   // 缺续行时给一个占位，避免解码抛错
+    if (next && next.cont) { v = 0; for (let i = 0; i < 8; i++) v = (v << 1) | next.bits[i]; }
+    out[3] = v;
+  }
+  try { return dec.decode(out); } catch (e) { return '？'; }
+}
+
+const weftColor = (r) => {
+  const w = PALETTES[state.pal].weft, n = w.length;
+  const t = ((r % 26) / 26) * n, i = Math.floor(t) % n;
+  return mix(w[i], w[(i + 1) % n], t - Math.floor(t));
+};
+const paintWarp = () => {
+  const base = PALETTES[state.pal].warp;
+  warpCols = Array.from({ length: C }, (_, i) => mix(base, '#6a5844', hash(i + state.pal * 97) * 0.11));
+};
+
+/* ───────── 绘制：经纬交织的格子 ───────── */
+function drawCell(g, i, r, bit, s, weft) {
+  const x = i * s, y = r * s, t = Math.max(1, Math.round(s * 0.11));
+  const h = Math.max(1, Math.round(s * 0.16)), e = Math.max(1, Math.round(s * 0.08));
+  g.fillStyle = '#0b0907';
+  g.fillRect(x, y, s, s);
+  if (bit) {                                // 经线提起：在上（竖）
+    g.fillStyle = warpCols[i];
+    g.fillRect(x + t, y, s - 2 * t, s);
+    g.fillStyle = 'rgba(255,255,255,.3)';
+    g.fillRect(x + Math.round(s * 0.43), y, h, s);
+    g.fillStyle = 'rgba(0,0,0,.16)';
+    g.fillRect(x + t, y, e, s);
+    g.fillRect(x + s - t - e, y, e, s);
+  } else {                                  // 纬线在上（横）
+    g.fillStyle = weft;
+    g.fillRect(x, y + t, s, s - 2 * t);
+    g.fillStyle = 'rgba(255,255,255,.24)';
+    g.fillRect(x, y + Math.round(s * 0.42), s, h);
+    g.fillStyle = 'rgba(0,0,0,.16)';
+    g.fillRect(x, y + t, s, e);
+    g.fillRect(x, y + s - t - e, s, e);
+  }
+}
+const drawRow = (g, row, r, from, to) => {
+  for (let i = from; i < to; i++) drawCell(g, i, r, row.bits[i], state.s, row.weft);
+};
+
+function rebuildCloth() {
+  const s = state.s, n = state.rows.length, w = C * s, h = Math.max(1, n * s);
+  clothCv.width = Math.round(w * state.dpr);
+  clothCv.height = Math.round(h * state.dpr);
+  cctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  cctx.fillStyle = '#0b0907';
+  cctx.fillRect(0, 0, w, h);
+  const plain = mix(PALETTES[state.pal].warp, '#4a3c2e', 0.42);
+  for (let r = 0; r < n; r++) {
+    const row = state.rows[r];
+    row.weft = row.spacer ? plain : weftColor(r);
+    drawRow(cctx, row, r, 0, C);
+  }
+  state.clothW = w;
+  refreshPanel();
+}
+
+/* ───────── 版面 ───────── */
+function layout() {
+  const rect = $('#loom').getBoundingClientRect();
+  state.W = rect.width; state.H = rect.height;
+  state.dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+  cv.width = Math.round(state.W * state.dpr);
+  cv.height = Math.round(state.H * state.dpr);
+  const narrow = state.W < 560;                        // 窄屏：收起右侧字节列，留更多宽度给布
+  const availW = state.W - (narrow ? 56 : 150), availH = state.H - state.clothTop - 28;
+  let s = Math.min(16, Math.floor(availW / C), Math.floor(availH / 40));
+  const need = state.rows.length;
+  if (need && s * need > availH) s = Math.min(s, Math.max(8, Math.floor(availH / need)));
+  state.s = s = Math.max(4, s);
+  state.visibleH = availH;
+  state.clothX = Math.round((state.W - C * s) / 2);
+  paintWarp();
+  rebuildCloth();
+}
+
+/* ───────── 声音：每织一行，咔哒一声 + 一个由首字节决定的音 ───────── */
+let ac = null;
+function wake() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function clack(row, soft) {
+  if (!state.sound || !ac) return;
+  const t = ac.currentTime;
+  const len = Math.floor(ac.sampleRate * 0.05), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = soft ? 900 : 2300; bp.Q.value = 0.9;
+  g.gain.value = soft ? 0.1 : 0.2;
+  src.connect(bp).connect(g).connect(ac.destination); src.start(t);
+
+  const o = ac.createOscillator(), g2 = ac.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(soft ? 90 : 125, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.09);
+  g2.gain.setValueAtTime(0.2, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  o.connect(g2).connect(ac.destination); o.start(t); o.stop(t + 0.13);
+
+  if (row.spacer || !row.bytes.length) return;
+  const b = row.bytes[0], scale = [0, 2, 4, 7, 9];
+  const n = scale[b % 5] + 12 * (Math.floor(b / 5) % 3);
+  const o3 = ac.createOscillator(), g3 = ac.createGain();
+  o3.type = 'triangle'; o3.frequency.value = 196 * Math.pow(2, n / 12);
+  g3.gain.setValueAtTime(0.0001, t); g3.gain.exponentialRampToValueAtTime(0.07, t + 0.012);
+  g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+  o3.connect(g3).connect(ac.destination); o3.start(t); o3.stop(t + 0.46);
+}
+
+/* ───────── 织与拆 ───────── */
+function enqueue(text) {
+  for (const ch of Array.from(text)) state.queue.push(...rowsFor(ch));
+  refreshPanel();
+  pump();
+}
+function pump() {
+  if (state.weaving || !state.queue.length) return;
+  if (!state.auto && !state.manualOnce) return;
+  state.manualOnce = false;
+  const row = state.queue.shift();
+  row.weft = row.spacer ? mix(PALETTES[state.pal].warp, '#4a3c2e', 0.42) : weftColor(state.rows.length);
+  state.dir = -state.dir;
+  state.weaving = { row, t0: performance.now(), dur: 230 };
+  refreshPanel();
+}
+function unweave(from) {
+  if (from < 0 || from >= state.rows.length) return;
+  if (state.rows[from].cont && from > 0) from--;          // 续行要连同上一行一起拆
+  const gone = state.rows.splice(from);
+  if (gone[0].ch) state.queue.unshift(...rowsFor(gone[0].ch));   // 拆下的字回到待织
+  gone.forEach((row, k) => state.ghosts.push({ row, r: from + k, a: 1 }));
+  if (state.hover >= state.rows.length) state.hover = -1;
+  rebuildCloth();
+  clack(gone[gone.length - 1], true);
+}
+
+/* ───────── 主循环 ───────── */
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+function draw(now) {
+  const { W, H, s, clothX, clothTop, dpr } = state;
+  const P = PALETTES[state.pal];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // 背景
+  ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+  const vg = ctx.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, Math.max(W, H) * 0.78);
+  vg.addColorStop(0, 'rgba(255,236,200,.08)'); vg.addColorStop(1, 'rgba(0,0,0,.14)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  // 打孔卡
+  const cardY = 56, cardH = 50;
+  const cardRow = state.hover >= 0 ? state.rows[state.hover] : state.weaving ? state.weaving.row : state.rows[state.rows.length - 1];
+  const cardX = clothX - 16, cardW = C * s + 32;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  roundRect(ctx, cardX, cardY, cardW, cardH, 5); ctx.fillStyle = P.paper; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.06)'; ctx.lineWidth = 1;
+  for (let y = cardY + 5; y < cardY + cardH; y += 5) { ctx.beginPath(); ctx.moveTo(cardX + 3, y + .5); ctx.lineTo(cardX + cardW - 3, y + .5); ctx.stroke(); }
+  if (cardRow) {
+    for (let i = 0; i < C; i++) {
+      const x = clothX + i * s, y = cardY + (cardH - s) / 2;
+      if (cardRow.bits[i]) {
+        roundRect(ctx, x + s * 0.2, y + s * 0.12, s * 0.6, s * 0.76, Math.min(3, s * 0.2));
+        ctx.fillStyle = '#17120e'; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,.12)';
+        ctx.fillRect(x + s * 0.44, cardY + cardH / 2 - 0.5, Math.max(1, s * 0.12), 1);
+      }
+    }
+  }
+  ctx.font = '12px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
+  ctx.textBaseline = 'alphabetic';
+  const idx = state.hover >= 0 ? state.hover : state.weaving ? state.rows.length : state.rows.length - 1;
+  const head = cardRow
+    ? `打孔卡 · 第 ${idx + 1} 行 · ${cardRow.spacer ? '平纹' : cardRow.cont ? '续行' : '「' + cardRow.ch + '」'} · ${hexOf(cardRow.bytes)}`
+    : '打孔卡 · 空';
+  ctx.fillStyle = '#9a8f7c';
+  ctx.textAlign = 'left'; ctx.fillText(head, cardX + 2, cardY - 12);
+  if (cardW >= 460) { ctx.textAlign = 'right'; ctx.fillText('有孔 = 1 提线　无孔 = 0 不提', cardX + cardW - 2, cardY - 12); }
+
+  // 综框（横梁）
+  const barY = cardY + cardH + 6, barH = 9;
+  const bgd = ctx.createLinearGradient(0, barY, 0, barY + barH);
+  bgd.addColorStop(0, '#54422f'); bgd.addColorStop(1, '#261c14');
+  ctx.fillStyle = bgd; ctx.fillRect(cardX, barY, cardW, barH);
+
+  // 裸经线
+  const tw = Math.max(1.5, s * 0.4), top = barY + barH;
+  for (let i = 0; i < C; i++) {
+    const x = clothX + i * s + (s - tw) / 2;
+    ctx.fillStyle = mix(warpCols[i], '#000000', 0.24);
+    ctx.fillRect(x, top, tw, H - top);
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(x + tw * 0.4, top, Math.max(1, tw * 0.18), H - top);
+  }
+
+  // 布
+  const n = state.rows.length;
+  const want = Math.max(0, (n + (state.weaving ? 1 : 0)) * s - state.visibleH);
+  state.scrollY += (want - state.scrollY) * 0.18;
+  const sy = state.scrollY;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, clothTop - 1, W, state.visibleH + 2); ctx.clip();
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.fillRect(clothX - 2, clothTop - 1, C * s + 4, n * s - sy + 2);
+  ctx.drawImage(clothCv, clothX, clothTop - sy, C * s, Math.max(1, n * s));
+
+  // 正在织的一行
+  let fellY = clothTop + n * s - sy;
+  if (state.weaving) {
+    const p = clamp((now - state.weaving.t0) / state.weaving.dur, 0, 1);
+    const cols = Math.floor(p * C), y = clothTop + n * s - sy;
+    if (cols > 0) {
+      ctx.save(); ctx.translate(clothX, y);
+      if (state.dir > 0) drawRow(ctx, state.weaving.row, 0, 0, cols); else drawRow(ctx, state.weaving.row, 0, C - cols, C);
+      ctx.restore();
+    }
+    fellY = y + s;
+  }
+  // 拆线的残影
+  for (const gh of state.ghosts) {
+    if (gh.a <= 0) continue;
+    ctx.save(); ctx.globalAlpha = gh.a; ctx.translate(clothX, clothTop + gh.r * s - sy);
+    drawRow(ctx, gh.row, 0, 0, C); ctx.restore();
+    gh.a -= 0.09;
+  }
+  state.ghosts = state.ghosts.filter((g) => g.a > 0);
+
+  // 行首读数：字 / 字节
+  const fs = clamp(s * 0.82, 9, 13);
+  ctx.font = `${fs}px ui-monospace,"SF Mono",Menlo,Consolas,monospace`;
+  ctx.textBaseline = 'middle';
+  const rightRoom = clothX + C * s + 96 < W;
+  for (let r = 0; r < n; r++) {
+    const y = clothTop + r * s - sy + s / 2;
+    if (y < clothTop - 2 || y > clothTop + state.visibleH) continue;
+    const row = state.rows[r], on = r === state.hover;
+    ctx.fillStyle = on ? '#fff6e2' : 'rgba(176,165,144,.86)';
+    ctx.textAlign = 'right';
+    ctx.fillText(row.spacer ? '⏎' : row.cont ? '·' : row.ch, clothX - 14, y);
+    if (rightRoom) {
+      ctx.fillStyle = on ? '#d8ccb6' : 'rgba(123,113,98,.8)';
+      ctx.textAlign = 'left';
+      ctx.fillText(hexOf(row.bytes), clothX + C * s + 14, y);
+    }
+  }
+  if (state.hover >= 0) {
+    ctx.fillStyle = 'rgba(255,240,210,.12)';
+    ctx.fillRect(clothX - 4, clothTop + state.hover * s - sy, C * s + 8, s);
+  }
+  ctx.restore();
+
+  // 织口与梭子
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.fillRect(clothX - 6, fellY, C * s + 12, 2);
+  const shy = Math.min(fellY + s * 0.85, H - 34);
+  let sx, tailFrom, shuttleRow;
+  if (state.weaving) {
+    const p = clamp((now - state.weaving.t0) / state.weaving.dur, 0, 1);
+    sx = state.dir > 0 ? clothX + p * C * s : clothX + (1 - p) * C * s;
+    tailFrom = state.dir > 0 ? clothX : clothX + C * s;
+    shuttleRow = state.weaving.row;
+  } else {
+    sx = clothX + C * s - s * 2.6 + Math.sin(now / 700) * 4;
+    tailFrom = clothX + C * s;
+    shuttleRow = state.rows[n - 1];
+  }
+  ctx.strokeStyle = shuttleRow ? shuttleRow.weft : '#999'; ctx.lineWidth = Math.max(1.4, s * 0.2);
+  ctx.beginPath(); ctx.moveTo(tailFrom, shy); ctx.lineTo(sx, shy); ctx.stroke();
+  const w = s * 4.2, h = s * 1.4;
+  ctx.save(); ctx.translate(sx, shy);
+  ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.quadraticCurveTo(0, -h, w / 2, 0); ctx.quadraticCurveTo(0, h, -w / 2, 0); ctx.closePath();
+  const sg = ctx.createLinearGradient(0, -h, 0, h);
+  sg.addColorStop(0, '#d6a868'); sg.addColorStop(1, '#86602f');
+  ctx.fillStyle = sg; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = shuttleRow ? shuttleRow.weft : '#aaa';
+  ctx.beginPath(); ctx.ellipse(0, 0, w * 0.17, h * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function frame(now) {
+  if (state.weaving && now - state.weaving.t0 >= state.weaving.dur) {
+    state.rows.push(state.weaving.row);
+    state.weaving = null;
+    rebuildCloth();
+    clack(state.rows[state.rows.length - 1], false);
+    setTimeout(pump, 70);
+  }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+/* ───────── 面板 ───────── */
+function refreshPanel() {
+  const n = state.rows.length, q = state.queue.length;
+  $('#stat').innerHTML = `已织 <b>${n}</b> 行 · 待织 <b>${q}</b> 行 · 经线 <b>${C}</b> 根`;
+  $('#queue').textContent = q
+    ? '待织：' + state.queue.map((r) => r.ch || '·').join('').slice(0, 60) + (q > 60 ? '…' : '') + (state.weaving ? '' : '　按空格或「织入」继续织')
+    : '';
+  const r = state.hover >= 0 ? state.hover : n - 1;
+  const row = state.rows[r];
+  if (!row) { $('#read').innerHTML = '<span class="dim">布是空的。输入一句话，或按空格织一行。</span>'; return; }
+  const holes = row.bits.reduce((a, b) => a + b, 0);
+  const hi = row.cont && state.rows[r - 1] ? r - 1 : r;
+  const head = state.rows[hi];
+  $('#read').innerHTML =
+    `<div class="dim">${state.hover >= 0 ? '悬停 · ' : '末行 · '}第 ${r + 1} 行</div>` +
+    `<div class="big">${head.spacer ? '平纹间隔行' : '「' + head.ch + '」'}</div>` +
+    `<div class="mono">字节 ${hexOf(head.bytes)} · 提线 ${holes}/${C}</div>` +
+    `<div class="dim">读回：${decodeRow(hi)}</div>`;
+}
+
+function buildPalettes() {
+  const box = $('#pals');
+  box.innerHTML = '';
+  PALETTES.forEach((p, i) => {
+    const el = document.createElement('span');
+    el.className = 'chip' + (i === state.pal ? ' on' : '');
+    el.innerHTML = `<i style="background:${p.weft[1]}"></i>${p.name}`;
+    el.onclick = () => { state.pal = i; paintWarp(); rebuildCloth(); buildPalettes(); };
+    box.appendChild(el);
+  });
+}
+
+function rowAt(ev) {
+  const rect = cv.getBoundingClientRect();
+  const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+  if (x < clothXRange()[0] || x > clothXRange()[1]) return -1;
+  const r = Math.floor((y - state.clothTop + state.scrollY) / state.s);
+  return r >= 0 && r < state.rows.length ? r : -1;
+}
+const clothXRange = () => [state.clothX - 46, state.clothX + C * state.s + 46];
+
+function printCloth() {
+  const s = state.s, n = state.rows.length, pad = 28, foot = 36;
+  const out = document.createElement('canvas');
+  out.width = C * s + pad * 2; out.height = n * s + pad * 2 + foot;
+  const g = out.getContext('2d');
+  g.fillStyle = PALETTES[state.pal].bg; g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(clothCv, pad, pad, C * s, n * s);
+  g.fillStyle = '#9a8f7c'; g.font = '12px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillText('经纬 · ' + state.rows.map((r) => r.ch).join('').slice(0, 36), pad, out.height - 13);
+  g.textAlign = 'right';
+  g.fillText(`${n} 行 × ${C} 根经线`, out.width - pad, out.height - 13);
+  $('#shot').src = out.toDataURL('image/png');
+  $('#overlay').hidden = false;
+}
+
+/* ───────── 事件 ───────── */
+$('#weave').onclick = () => {
+  const v = $('#in').value;
+  if (v) { enqueue(v); $('#in').value = ''; }
+  else if (state.queue.length) { state.manualOnce = true; pump(); }   // 输入框为空时：续织一行
+};
+$('#in').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    const v = e.target.value; if (v) { enqueue(v); e.target.value = ''; }
+  }
+});
+$('#undo').onclick = () => unweave(state.rows.length - 1);
+$('#clear').onclick = () => { state.rows = []; state.queue = []; state.weaving = null; state.hover = -1; rebuildCloth(); };
+$('#print').onclick = printCloth;
+$('#close').onclick = () => { $('#overlay').hidden = true; };
+$('#auto').onchange = (e) => { state.auto = e.target.checked; pump(); };
+$('#snd').onchange = (e) => { state.sound = e.target.checked; };
+cv.addEventListener('pointermove', (e) => {
+  const r = rowAt(e);
+  if (r !== state.hover) { state.hover = r; refreshPanel(); }
+});
+cv.addEventListener('pointerleave', () => { if (state.hover !== -1) { state.hover = -1; refreshPanel(); } });
+cv.addEventListener('pointerdown', (e) => { wake(); const r = rowAt(e); if (r >= 0) unweave(r); });
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  wake();
+  if (e.code === 'Space') { e.preventDefault(); if (state.queue.length) { state.manualOnce = true; pump(); } }
+  else if (e.key === 'Backspace') { e.preventDefault(); unweave(state.rows.length - 1); }
+  else if (e.key === 'c' || e.key === 'C') { state.pal = (state.pal + 1) % PALETTES.length; paintWarp(); rebuildCloth(); buildPalettes(); }
+  else if (e.key === 'm' || e.key === 'M') { state.sound = !state.sound; $('#snd').checked = state.sound; }
+});
+window.addEventListener('pointerdown', wake, { once: true });
+window.addEventListener('resize', layout);
+
+/* ───────── 起机：先把开馆的那句话整幅织好 ───────── */
+for (const ch of Array.from(PRESET)) state.rows.push(...rowsFor(ch));
+layout();
+buildPalettes();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
