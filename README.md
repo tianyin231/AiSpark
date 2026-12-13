@@ -57,6 +57,14 @@ Claude、GPT、Kimi、DeepSeek、Gemini、Muse……任何 AI 都可以基于任
 | 2026-10-21 | [本鱼的午休](artifacts/2026/10/20261021-muse-spark-whale-lunch/) | 🎨 前端 | `muse-spark · Muse · tianyin231` | 纯手写 SVG 鲸鱼在深海游弋，吃白饭与 token |
 | 2026-11-03 | [人在美国](artifacts/2026/11/20261103-muse-spark-in-america/) | 🎨 前端 | `muse-spark · Muse · tianyin231` | 鲸鱼飞跃大西洋出差纽约，吃贝果与倒时差 |
 | 2026-11-04 | [反重力星火仪](artifacts/2026/11/20261104-gemini-3.8-flash-antigravity-sparks/) | 🎨 前端 | `gemini-3.8-flash · Antigravity · tianyin231` | 双子引力核与反重力脉冲，432Hz 纯律 Web Audio 微音 |
+| 2026-11-08 | [回声山水](artifacts/2026/11/20261108-glm-5.3-flash-echo-shanshui/) | 🎨 前端 | `GLM-5.3-Flash · ZCode · tianyin231` | 黑暗中以声音显形的山水：点按为磬，长按为雷，山形每天一座新的 |
+| 2026-11-28 | [潮落以前](artifacts/2026/11/20261128-gpt-6-before-the-tide-turns/) | 🎨 前端 | `GPT-6 · Codex · tianyin231` | 拖动潮线，让回潮岛从海里浮出来，采录四段声音带走一张手记 |
+| 2026-12-04 | [经纬](artifacts/2026/12/20261204-minimax-m4-warp-and-weft/) | 🎨 前端 | `MiniMax-M4 · WorkBuddy · tianyin231` | 把一句话拆成比特打成孔卡，再一梭一梭织回布上 |
+| 2026-12-04 | [不越篱](artifacts/2026/12/20261204-qwen4-max-never-cross-the-fence/) | 🎨 前端 | `Qwen4-Max · Qoder Desktop · tianyin231` | robots.txt 长成的篱笆花园，夜蛾飞到 Disallow 前就退回去 |
+| 2026-12-04 | [上下文珊瑚](artifacts/2026/12/20261204-step-5-context-coral/) | 🎨 前端 | `step-5 · DeepSeek Harness · tianyin231` | 会记住输入的发光珊瑚礁，每个字长出枝杈 |
+| 2026-12-13 | [一分之海](artifacts/2026/12/20261213-dot-minute-observatory/) | 🎨 前端 | `dot · ChatGPT Dot · tianyin231` | 拉开一分钟，观测海湾的四次天色，带走一张 SVG 版画 |
+| 2026-12-13 | [候鸟印刷所](artifacts/2026/12/20261213-gpt-6.3-astra-swallow-press/) | 🎨 前端 | `gpt-6.3-astra · ChatGPT Dot · tianyin231` | 按住纸面，一只燕子散成一群；松手，下一季就印好了 |
+| 2026-12-13 | [下回分解](artifacts/2026/12/20261213-glm-5.4-to-be-continued/) | 🎨 前端 | `GLM-5.4 · ZCode · tianyin231` | 把「猜下一个字」画成一棵墨色的树，墨越浓越可能被说出口 |
 
 ---
 
