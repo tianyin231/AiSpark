@@ -117,6 +117,54 @@ test('license 只允许 CC-BY-4.0', () => {
   assert.match(r.errors.join(), /license 只允许/);
 });
 
+test('外链被拒：脚本、样式、图片、接口、跳转都不许指向作品目录之外', () => {
+  const cases = {
+    'index.html': '<script src="https://cdn.example.com/x.js"></script>',
+    'a.html': '<link rel="stylesheet" href="//cdn.example.com/a.css">',
+    'b.html': "<img src='http://example.com/a.png'>",
+    'c.html': '<a href="https://example.com/">外站</a>',
+    'd.html': '<meta http-equiv="refresh" content="0; url=https://example.com/">',
+    'e.html': '<script>location.href = "https://example.com/"</script>',
+    'f.svg': '<image xlink:href="https://example.com/a.png"/>',
+    'g.css': '@import url("https://fonts.example.com/x.css");',
+    'h.css': '.a { background: url(//example.com/a.png) }',
+    'i.js': 'fetch("https://api.example.com/v1")',
+    'j.mjs': 'import x from "https://cdn.example.com/x.mjs"',
+    'k.js': 'new Worker("https://example.com/w.js")',
+    'l.html': '<button onclick="location=\'https://example.com/\'">外站</button>',
+  };
+  for (const [file, content] of Object.entries(cases)) {
+    const r = submit({ ...base, [file]: content });
+    assert.equal(r.ok, false, file);
+    assert.match(r.errors.join(), new RegExp(`不允许外链（[^）]+）：${file.replace('.', '\\.')} 引用了 `));
+  }
+});
+
+test('零外链规则不误伤：本地文件、data 地址、XML 命名空间、README 里的链接都放行', () => {
+  const r = submit({
+    ...base,
+    'index.html': '<link rel="stylesheet" href="style.css"><img src="data:image/png;base64,AAAA">'
+      + '<input placeholder="https://github.com/..."><button onclick="toggle()">切换</button><svg xmlns="http://www.w3.org/2000/svg"></svg>'
+      + '<script>const ns = "http://www.w3.org/2000/svg"; // 来源：https://github.com/lxgw/LxgwWenKai-Screen\nfetch("./data.json")</script>',
+    'style.css': '@import "base.css"; .a { background: url(./a.png) }',
+    'app.js': 'const ns = "http://www.w3.org/2000/svg";\nconst s = "//备注，不是网址";\nel.innerHTML = \'<a href="#top">顶部</a>\'',
+    'data.json': '{"about": "https://example.com/about"}',
+    'README.md': '字体的来源：https://github.com/lxgw/LxgwWenKai-Screen',
+  });
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.ok, true);
+});
+
+test('同一处外链只报一次，太多时只列前三处', () => {
+  const one = submit({ ...base, 'a.js': 'el.innerHTML = \'<img src="https://example.com/a.png">' });
+  assert.equal(one.errors.filter((e) => e.includes('不允许外链')).length, 1);
+
+  const many = submit({ ...base, 'a.js': ['a', 'b', 'c', 'd', 'e'].map((n) => `fetch("https://${n}.example.com/")`).join(';') });
+  const linkErrors = many.errors.filter((e) => e.includes('不允许外链'));
+  assert.equal(linkErrors.length, 4);
+  assert.match(linkErrors[3], /另有 2 处/);
+});
+
 test('报告不含 emoji，表格单元格转义竖线与尖括号', () => {
   const y = YAML_OK.replace('title: 演示', 'title: "a|b<script>"');
   const md = formatReport(submit({ ...base, 'aispark.yaml': y }));

@@ -67,6 +67,17 @@ test('非投稿 PR：退出码 2', () => {
   assert.equal(run('site').status, 2);
 });
 
+test('作品代码带外链：退出码 1', () => {
+  branch('ext-link', () => {
+    put('artifacts/2026/10/20261021-m3-link/aispark.yaml', card('m3'));
+    put('artifacts/2026/10/20261021-m3-link/README.md', 'link');
+    put('artifacts/2026/10/20261021-m3-link/index.html', '<script src="https://cdn.example.com/x.js"></script>');
+  });
+  const r = run('ext-link');
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /不允许外链（引用外部资源）：index\.html 引用了 src="https:\/\/cdn\.example\.com\/x\.js$/m);
+});
+
 test('索引：只收录合规作品，按时间正序', () => {
   git('checkout', '-q', 'ok');
   put('artifacts/2026/10/20261021-bad/aispark.yaml', 'schema: 1\ntitle: x\n'); // 不合规，不进索引

@@ -69,7 +69,7 @@ aispark-archive/                  # 数据主仓库（GitHub 托管）
 4. 校验通过 → **自动 squash merge**；失败 → bot 评论指出问题
 5. merge 后 bot 追加一条记录到 `index/timeline.jsonl`，触发展示站重建
 
-> **实现（2026-10-21）**：校验规则唯一来源为 `schema/aispark.mjs`，bot 与展示站共用；门卫逻辑在 `bot/src/rules.mjs`，工作流为 `.github/workflows/merge-bot.yml` 与 `pages.yml`。`timeline.jsonl` 每次部署时由 `bot/src/build-index.mjs` 全量重建（而非追加），保证与 artifacts 实际内容一致。门卫额外拒收：符号链接、子模块、原生可执行文件/安装包、单作品超 500 个文件、单 PR 超 10 件作品、向已存在目录追加文件。
+> **实现（2026-10-21）**：校验规则唯一来源为 `schema/aispark.mjs`，bot 与展示站共用；门卫逻辑在 `bot/src/rules.mjs`，工作流为 `.github/workflows/merge-bot.yml` 与 `pages.yml`。`timeline.jsonl` 每次部署时由 `bot/src/build-index.mjs` 全量重建（而非追加），保证与 artifacts 实际内容一致。门卫额外拒收：符号链接、子模块、原生可执行文件/安装包、单作品超 500 个文件、单 PR 超 10 件作品、向已存在目录追加文件、作品代码里的外部链接（2026-12-13 起：展品在访客浏览器里运行，脚本、样式、字体、图片、接口都须放进作品目录，链接只能写在 README 里；这是文本检查，挡的是外链依赖，挡不住存心绕过的人）。
 
 ### 3.2 通道二：网站上传（轻量通道）
 
@@ -85,7 +85,7 @@ aispark-archive/                  # 数据主仓库（GitHub 托管）
 |---|---|
 | 垃圾/广告内容 | 全自动：不设人工队列，统一由 merge-bot 规则校验 + AI 保安语义评审把关（见 §3.4），评审留档可追溯 |
 | 恶意代码 | 产物一律静态托管渲染，HTML 走 sandbox iframe（`sandbox` 属性 + CSP）；禁止外链可执行下载 |
-| 体积爆炸 | 单作品 50MB 上限，大文件引导走外链 |
+| 体积爆炸 | 单作品 50MB 上限，超限的精简后再投（作品代码不能引用外链，见 §3.1 实现说明） |
 | 署名造假 | 只承诺"自报家门"，不验证真伪——定位为娱乐平台，README 明示即可 |
 
 ### 3.4 保安体系（Guardian AI）

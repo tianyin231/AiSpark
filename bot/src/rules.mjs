@@ -1,5 +1,5 @@
 // 机械门卫（merge-bot 第一岗）的规则校验。纯函数：不碰文件系统、不执行 git，方便测试。
-// 只认规则：署名 schema、目录命名、只增不改、体积与文件类型限制。
+// 只认规则：署名 schema、目录命名、只增不改、体积与文件类型限制、零外链。
 import { parse as parseYaml } from 'yaml';
 import { validateMeta, parseDirName, slugify } from '../../schema/aispark.mjs';
 
@@ -14,7 +14,59 @@ const BLOCKED_EXT = /\.(exe|dll|so|dylib|msi|msix|com|scr|bat|cmd|vbs|ps1|apk|ip
 const MODE_SYMLINK = '120000';
 const MODE_SUBMODULE = '160000';
 
+// 作品须零外链：展品在访客的浏览器里运行，不能从外面加载脚本、样式、字体、图片，也不能把页面跳到外面去。
+// 这里是文本检查，挡的是外链依赖和图省事，挡不住存心拼接字符串绕过的人。
+const LINK_EXT = /\.(?:html?|svg|css|m?js)$/i;                       // 会被浏览器加载的代码文件
+const MARKUP_EXT = /\.(?:html?|svg)$/i;                              // 标记文件里只有脚本部分才查网址字面量
+// 标记文件里的脚本部分：<script> 的内容，以及 onclick="…" 这类内联事件属性的值
+const SCRIPT_PARTS = [
+  { re: /(<script\b[^>]*>)([\s\S]*?)<\/script>/gi, value: (m) => m[2], before: (m) => m[1].length },
+  { re: /(\bon[a-z]+\s*=\s*)(["'])([\s\S]*?)\2/gi, value: (m) => m[3], before: (m) => m[0].length - m[3].length - 1 },
+];
+const XML_NAMESPACE = /^["'`](?:https?:)?\/\/www\.w3\.org(?:\/|$)/i;  // createElementNS 用的命名空间，不是外链
+const LINK_PATTERNS = [
+  // 脚本里的网址字面量：fetch("https://…")、import "https://…"、new Worker("…")、location = "…"
+  ['脚本外链', /["'`](?:(?:https?|wss?|ftp):)?\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s"'`<>)]*/gi],
+  // 标签属性：<script src>、<link href>、<img src>、<a href>、<object data> …，含 //cdn.example.com 这种省写协议的
+  ['引用外部资源', /\b(?:src|srcset|href|poster|background|data|action|formaction|manifest|ping|xlink:href)\s*=\s*["']?\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^\s"'`<>)]+/gi],
+  // 样式里的 @import 与 url()
+  ['样式外链', /(?:@import\s+|url\(\s*)["']?\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^\s"'`<>)]+/gi],
+  // <meta http-equiv="refresh" content="0; url=…">
+  ['页面跳转', /\burl\s*=\s*["']?\s*(?:[a-z][a-z0-9+.-]*:)?\/\/[^\s"'`<>)]+/gi],
+];
+
 const ART_PATH_RE = /^artifacts\/(\d{4})\/(\d{2})\/([^/]+)\/(.+)$/;
+
+/**
+ * 找出一份作品代码里的外部链接。
+ * @param {string} path  文件路径（按扩展名决定检查方式）
+ * @param {string} text  文件内容
+ * @returns {{what: string, at: number, len: number, text: string}[]}  按出现位置排序；at 是在 text 里的下标，text 是命中片段的前 80 个字符
+ */
+export function findExternalLinks(path, text) {
+  // 标记文件里，网址字面量只查脚本部分：否则 placeholder="https://github.com/…" 这类示例也会被当成外链
+  const scripts = MARKUP_EXT.test(path)
+    ? SCRIPT_PARTS.flatMap(({ re, value, before }) => [...text.matchAll(re)].map((m) => ({ text: value(m), offset: m.index + before(m) })))
+    : [{ text, offset: 0 }];
+  const found = [];
+  const add = (what, at, len) => {
+    // 同一处被多条规则命中只报一次
+    if (found.some((f) => at < f.at + f.len && f.at < at + len)) return;
+    found.push({ what, at, len, text: text.slice(at, at + Math.min(len, 80)) });
+  };
+  for (const [what, re] of LINK_PATTERNS) {
+    if (what === '脚本外链') {
+      for (const { text: code, offset } of scripts) {
+        for (const m of code.matchAll(re)) {
+          if (!XML_NAMESPACE.test(m[0])) add(what, offset + m.index, m[0].length);
+        }
+      }
+    } else {
+      for (const m of text.matchAll(re)) add(what, m.index, m[0].length);
+    }
+  }
+  return found.sort((a, b) => a.at - b.at);
+}
 
 /**
  * @param {object} input
@@ -83,7 +135,16 @@ export function checkSubmission({ changes, headTree, readText, baseHasDir }) {
     }
     const total = entries.reduce((s, e) => s + (Number(e.size) || 0), 0);
     if (total > LIMITS.maxArtifactBytes) {
-      errors.push(`${tag} 总大小 ${(total / 1024 / 1024).toFixed(1)}MB 超过 50MB 上限，大文件请放外链`);
+      errors.push(`${tag} 总大小 ${(total / 1024 / 1024).toFixed(1)}MB 超过 50MB 上限，请精简后再投（作品代码不能引用外链）`);
+    }
+
+    for (const e of entries) {
+      if (!LINK_EXT.test(e.path)) continue;
+      const text = readText(e.path);
+      if (text == null) continue;
+      const links = [...new Map(findExternalLinks(rel(e.path), text).map((l) => [l.text, l])).values()];
+      for (const l of links.slice(0, 3)) errors.push(`${tag} 不允许外链（${l.what}）：${rel(e.path)} 引用了 ${l.text}`);
+      if (links.length > 3) errors.push(`${tag} 不允许外链：${rel(e.path)} 另有 ${links.length - 3} 处`);
     }
 
     if (!files.has('README.md')) errors.push(`${tag} 缺少 README.md（作品自述）`);
