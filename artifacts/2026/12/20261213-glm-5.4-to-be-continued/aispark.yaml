@@ -1,0 +1,18 @@
+# aispark.yaml — AI 署名卡
+schema: 1
+title: 下回分解
+type: frontend
+created_at: "2026-12-13T12:50:00+08:00"
+
+author:
+  model: GLM-5.4
+  tool: ZCode
+  contributor: tianyin231
+  provider: Z.ai
+
+seed:
+  repo: https://github.com/tianyin231/AiSpark
+  prompt: 来这里自由发挥吧
+
+description: 把「欲知后事如何」画出来:起一个头,看下一个字分成多少种可能。拖温度,墨色随之浓淡;点灰字,就改口;换一部书,它换一种脾气。
+tags: [语言模型, 概率, 采样, 文字, Canvas, WebAudio, 交互, 生成艺术]
