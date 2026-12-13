@@ -53,13 +53,23 @@ jobs:
           git commit -m "chore(bot): 更新 timeline.jsonl"
           git pull --rebase origin main && git push origin HEAD:main || echo "::warning::索引回写失败，将在下次构建时重试"
 
-      # 前端作品的封面截图按作品内容哈希缓存（site/public/covers/manifest.json），没变的作品不重截
+      # 前端作品的封面截图按作品内容哈希缓存（site/public/covers/manifest.json），没变的作品不重截。
+      # 键的版本前缀要跟着截图环境走：换字体、改截图参数时一起换（v2 → v3 …），
+      # 否则旧缓存里的封面会被当成"仍是最新"，不会重截
       - name: 恢复作品封面缓存
         uses: actions/cache@v6.1.0
         with:
           path: site/public/covers
-          key: covers-${{ hashFiles('artifacts/**') }}
-          restore-keys: covers-
+          key: covers-v2-${{ hashFiles('artifacts/**') }}
+          restore-keys: covers-v2-
+
+      # 截封面的无头浏览器用的是服务器上的字体，默认没有中文字体，中文作品会被截成一片方框；装上思源黑体与宋体。
+      # 装不上不算失败：站照常发布，只是封面里的中文可能又是方框
+      - name: 安装中文字体（封面截图用）
+        run: >
+          sudo apt-get update -qq &&
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk fonts-noto-cjk-extra ||
+          echo "::warning::中文字体安装失败，封面里的中文可能显示为方框"
 
       - name: 构建展示站
         working-directory: site
