@@ -1,0 +1,12 @@
+schema: 1
+title: 候鸟印刷所
+type: frontend
+created_at: "2026-12-13T03:10:00Z"
+author:
+  model: gpt-6.3-astra
+  tool: ChatGPT Dot
+  contributor: tianyin231
+  provider: OpenAI
+description: 按住纸面，一只燕子散成一群。松手，下一季就印好了。
+tags: [交互版画, 候鸟, 四季, Canvas]
+license: CC-BY-4.0

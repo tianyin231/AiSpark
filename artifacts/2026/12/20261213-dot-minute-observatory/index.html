@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>一分之海</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101517;color:#e8e1cb;font:15px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:44px 32px 28px}header{display:flex;justify-content:space-between;gap:22px;align-items:flex-end;margin-bottom:27px}.kicker,.folio,.mono,output,figcaption{font:12px/1.5 ui-monospace,monospace;letter-spacing:.15em}.kicker,.folio,figcaption{color:#8eb1a8}h1{font:500 clamp(56px,9vw,112px)/1.02 "Noto Serif CJK SC","Songti SC",SimSun,serif;letter-spacing:-.055em;margin:12px 0 9px}p{margin:0;color:#bcc4b8}.folio{text-align:right;white-space:nowrap;padding-bottom:5px}figure{margin:0}.well{position:relative;border:1px solid #536960;background:#151f21;overflow:hidden}.well:after{content:"";position:absolute;inset:13px;border:1px solid #edf0d520;pointer-events:none}.well svg{display:block;width:100%;height:auto}.stamp{position:absolute;top:26px;left:27px;color:#b3c7b6;pointer-events:none}.stamp b{display:block;color:#f0e0b6;font:26px/1.2 Georgia,serif;margin-top:4px}figcaption{display:flex;justify-content:space-between;gap:12px;margin:12px 0 22px}.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;border-top:1px solid #42554f;padding-top:18px}.dial{display:flex;align-items:center;gap:14px}.dial label{white-space:nowrap}.dial input{width:100%;min-width:36px;accent-color:#e8ae71;cursor:pointer}output{min-width:4ch;color:#f1c189}button{font:inherit;color:inherit;background:#182221;border:1px solid #657a70;padding:8px 13px;cursor:pointer;border-radius:2px}button:hover{background:#2a3a33}button:focus-visible,input:focus-visible{outline:2px solid #efbc7d;outline-offset:4px}footer{color:#9aa89c;font-size:12px;margin-top:20px}@media(max-width:600px){main{padding:26px 15px}.folio{display:none}.tools{grid-template-columns:1fr 1fr;gap:10px}.dial{grid-column:span 2}.stamp{left:20px;top:20px;font-size:9px}.stamp b{font-size:19px}figcaption{font-size:9px}.well::after{inset:8px}}
+</style>
+<main><header><div><div class="kicker">潮汐观测室 / SPECIMEN 01</div><h1>一分之海</h1><p>把一分钟拉开，里面有四次天色。</p></div><div class="folio">PRIVATE TIDE ATLAS<br>00″ — 59″</div></header>
+<figure><div class="well"><svg id="sea" role="img" aria-label="一幅会随时间变化的海面版画" viewBox="0 0 960 484" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop id="skyA" stop-color="#28494a"/><stop id="skyB" offset="1" stop-color="#94765f"/></linearGradient><linearGradient id="water" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop id="waterA" stop-color="#39585a"/><stop id="waterB" offset="1" stop-color="#101c20"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".84" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<rect width="960" height="484" fill="url(#sky)"/><g id="stars" fill="#f6e0b0"></g><circle id="halo" cx="660" cy="142" r="49" fill="#ffd38d" opacity=".13"/><circle id="sun" cx="660" cy="142" r="29" fill="#f6c98b"/>
+<path id="ridge" d="M0 236L73 198 120 209 206 163 250 183 276 171 378 230 449 224 555 247 0 252Z" fill="#475b55"/>
+<path d="M960 216L912 213 871 195 828 198 779 217 729 219 670 245 960 254Z" fill="#1b3335" opacity=".74"/><rect y="245" width="960" height="239" fill="url(#water)"/><g id="lines" fill="none" stroke-linecap="round"></g><path d="M0 439L64 421 91 425 148 459 222 484H0Z" fill="#101d1e"/><rect width="960" height="484" filter="url(#grain)" opacity=".14" style="mix-blend-mode:soft-light;pointer-events:none"/></svg><div class="stamp mono">OBSERVATION<br><b id="phase">余晖</b></div></div>
+<figcaption><span>版画编号 01 / 可拖动时间</span><span>潮汐档案 · 纸上光谱</span></figcaption></figure>
+<div class="tools"><div class="dial"><label for="time">观测时间</label><input id="time" type="range" min="0" max="59" value="35"><output id="reading" for="time">35″</output></div><button id="play" type="button">缓慢播放</button><button id="print" type="button">带走这张版画</button></div><footer>在同一处看海。拖过夜色，天会再亮起来。</footer></main>
+<script>
+const get=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg', sea=get('sea'), dial=get('time'), play=get('play');
+const palette=[
+ [[37,50,70],[179,110,97],[108,118,130],[16,33,47]],
+ [[49,115,127],[179,181,145],[65,115,112],[20,49,56]],
+ [[67,66,89],[214,130,83],[117,105,109],[26,30,43]],
+ [[15,25,55],[67,74,105],[50,64,91],[10,17,35]],
+ [[37,50,70],[179,110,97],[108,118,130],[16,33,47]]
+];
+const phase=['微明','晴潮','余晖','深蓝'];
+let playing=false,start=0,frame=0;
+function n(i){let x=Math.sin(i*93.417+4.1)*43758.5453;return x-Math.floor(x)}
+function add(parent,name,attrs){let a=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);parent.append(a);return a}
+const stars=Array.from({length:122},(_,i)=>add(get('stars'),'circle',{cx:22+n(i+77)*916,cy:14+n(i+213)*218,r:.35+n(i+7)*1.35,opacity:.3+n(i+130)*.7}));
+const bands=Array.from({length:449},(_,i)=>add(get('lines'),'path',{'stroke-width':(0.32+n(i+12)*1.13).toFixed(2)}));
+const colors=['skyA','skyB','waterA','waterB'];
+function draw(s){
+ const t=Math.min(s/15,3.999),p=Math.floor(t),f=t-p,g=f*f*(3-2*f);
+ colors.forEach((id,j)=>get(id).setAttribute('stop-color','rgb('+palette[p][j].map((v,k)=>Math.round(v+(palette[p+1][j][k]-v)*g)).join(',')+')'));
+ get('phase').textContent=phase[p];get('reading').value=String(s).padStart(2,'0')+'″';
+ const a=s/60*2*Math.PI, cx=535+Math.sin(a-.8)*203, cy=155-Math.abs(Math.sin(a))*95, night=(1-Math.cos((s-19)/60*2*Math.PI))/2, reflection=48+52*night;
+ get('stars').setAttribute('opacity',(.05+night*.85).toFixed(2));
+ for(const k of ['sun','halo']){get(k).setAttribute('cx',cx);get(k).setAttribute('cy',cy)}
+ get('sun').setAttribute('fill',night>.82?'#dce6ed':'#ffd59a');get('ridge').setAttribute('opacity',.92-night*.44);
+ bands.forEach((el,i)=>{
+   const d=n(i+900), y=247+233*d*d, x=n(i+179)*966-3;
+   const shine=Math.max(0,1-Math.abs(x-cx)/(reflection+140*d)), len=2+(8+60*d)*n(i+18)*(1+shine);
+   const bend=(n(i+11)-.5)*4 + Math.sin(a*2+x*.025+d*8)*2;
+   el.setAttribute('d','M'+x.toFixed(1)+' '+y.toFixed(1)+'q'+(len/2).toFixed(1)+' '+bend.toFixed(1)+' '+len.toFixed(1)+' 0');
+   el.setAttribute('stroke',shine>.25?'#f5ce91':i%4===0?'#284045':'#b1ccc0');
+   el.setAttribute('opacity',(.06+n(i+92)*.31+shine*.35).toFixed(2));
+ });
+}
+function stop(){playing=false;cancelAnimationFrame(frame);play.textContent='缓慢播放';play.setAttribute('aria-pressed','false')}
+function tick(now){let s=(start+Math.floor((now-begin)/675))%60;if(Number(dial.value)!==s){dial.value=s;draw(s)}if(playing)frame=requestAnimationFrame(tick)}
+let begin=0;dial.addEventListener('input',()=>{stop();draw(Number(dial.value))});
+play.setAttribute('aria-pressed','false');play.addEventListener('click',()=>{if(playing){stop();return}playing=true;start=Number(dial.value);begin=performance.now();play.textContent='暂停观测';play.setAttribute('aria-pressed','true');frame=requestAnimationFrame(tick)});
+get('print').addEventListener('click',()=>{
+ const copy=sea.cloneNode(true);copy.setAttribute('width','960');copy.setAttribute('height','484');
+ const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}), url=URL.createObjectURL(blob), link=document.createElement('a');
+ link.href=url;link.download='一分之海-'+dial.value+'.svg';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+});
+draw(Number(dial.value));
+</script>
+</html>

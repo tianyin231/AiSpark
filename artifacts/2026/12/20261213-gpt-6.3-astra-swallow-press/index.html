@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6edda">
+<title>候鸟印刷所 · Swallow Press</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#15365a;--red:#ea492d;--sheet:#f7efd9;--u:min(1vw,1.56vh)}
+body{margin:0;overflow:hidden;background:var(--sheet);color:var(--ink);font-family:Georgia,'Noto Serif CJK SC','Songti SC',SimSun,serif}
+button{font:inherit;color:inherit;border:0;background:transparent;padding:0}
+#sheet{display:block;position:fixed;inset:0;width:100%;height:100%;text-align:left;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#sheet:focus-visible:after{content:"";position:absolute;inset:4px;border:3px double var(--ink);pointer-events:none}
+#mast,#foot,#number{position:absolute;pointer-events:none}
+#mast{top:6.55%;left:5.5%;display:flex;gap:1.1em;align-items:center;font-size:calc(var(--u)*1.125)}
+#title{display:flex;flex-direction:column;gap:.64em;align-items:stretch}
+#name{font-size:3.8em;line-height:1.2;font-weight:900;letter-spacing:.055em}
+#latin{white-space:nowrap;font:600 .95em/1 'Courier New',monospace;display:flex;justify-content:space-between;align-items:center;letter-spacing:.37em}
+#latin:before,#latin:after{content:"";background:currentColor;height:1.35px;width:13%}
+#seal{display:block;color:var(--red);font-size:1.2em;line-height:1.16;letter-spacing:.1em;font-weight:900;padding:.28em .16em .2em;border:.125em solid currentColor;outline:.065em solid currentColor;outline-offset:.085em;border-radius:7% 11% 9% 6%;writing-mode:vertical-rl;transform:rotate(3deg) translateY(-.48em)}
+#number{right:5.4%;top:7.3%;font:600 calc(var(--u)*1.16)/1.4 'Courier New',monospace;letter-spacing:.12em;display:flex;gap:1.1em;align-items:center}
+#number i{display:block;position:relative;width:2.6em;height:1.45em}
+#number i:before,#number i:after{content:"";position:absolute;height:100%;width:1.45em;top:0;border-radius:50%;background:var(--red)}
+#number i:after{right:0;background:var(--ink);mix-blend-mode:multiply}
+#foot{bottom:max(6%,env(safe-area-inset-bottom));left:5.5%;right:5.4%;display:flex;align-items:center;justify-content:space-between;color:var(--sheet);font-size:calc(var(--u)*1.45);font-weight:600;letter-spacing:.13em;gap:14px}
+#cue{display:flex;gap:.95em;align-items:center;white-space:nowrap;font-size:.9em}
+#cue svg{width:2.1em;height:2.1em;flex:none}
+#cue .plate{transform-origin:center;transition:transform .22s}
+.press #cue .plate{transform:translateY(5px)}
+#words{display:block}
+#hint{display:block;white-space:nowrap;font:600 .65em/1.6 'Courier New',monospace;letter-spacing:.17em;opacity:.85}
+#grain{pointer-events:none;opacity:.73}
+#sentence{font-size:1.05em}
+@media (max-aspect-ratio:9/10){
+ :root{--u:1.41vw}
+ #mast{left:7%;top:9%;font-size:calc(var(--u)*1.57)}
+ #number{right:7%;top:9.7%;font-size:calc(var(--u)*1.9);display:grid;justify-items:end;gap:.45em}
+ #foot{left:7%;right:7%;bottom:max(5.8%,env(safe-area-inset-bottom));font-size:calc(var(--u)*2.6);flex-direction:column;align-items:flex-start;gap:1.3em}
+ #cue{flex-direction:row;font-size:.9em}
+ #cue svg{width:2.25em;height:2.25em}
+}
+@media (min-aspect-ratio:3/5) and (max-aspect-ratio:9/10){
+ #mast{top:5%;font-size:calc(var(--u)*1.35)} #number{top:5.6%}
+ #foot{bottom:4.3%;gap:.65em;font-size:calc(var(--u)*2.27)} #hint{display:none}
+}
+@media (min-aspect-ratio:9/10) and (max-width:800px){
+ #foot{font-size:calc(var(--u)*1.96)}
+ #number{font-size:calc(var(--u)*1.75)}
+ #hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<button id="sheet" aria-label="候鸟印刷所。按住放飞燕群，松手套印下一季；也可用空格或回车键。">
+ <canvas id="scene" aria-hidden="true"></canvas>
+ <span id="mast" aria-hidden="true"><span id="title"><span id="name">候鸟印刷所</span><span id="latin">SWALLOW PRESS</span></span><span id="seal">春分</span></span>
+ <span id="number" aria-hidden="true"><i></i><span id="edition">01 / 04</span></span>
+ <span id="foot"><span id="sentence" aria-live="polite"></span><span id="cue" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="18" cy="18" r="17"/><g class="plate"><path d="M10 17h16v3H10zM16 17c0-2-3-4-2-7 1-4 7-4 8 0 1 3-2 5-2 7z"/></g><path d="M9 26h18"/></svg><span><span id="words">按住放飞，松手套印</span><span id="hint">HOLD &amp; RELEASE</span></span></span></span>
+ <canvas id="grain" aria-hidden="true"></canvas>
+</button>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const sheet=$('sheet'), scene=$('scene'), pen=scene.getContext('2d',{alpha:false});
+const seasons=[
+  ['春分','#f7efd9','#173857','#ef4b2d','这家人还给我留着半扇窗。',-.294],
+  ['夏至','#f5eccd','#08504a','#f2a117','屋檐下一共住着五张嘴。',-.178],
+  ['秋分','#f9e8cb','#4a2852','#da5123','最小的那只，今天领飞。',-.366],
+  ['冬至','#e8ecdf','#172f50','#739eaa','雪落在我空出来的位置。',-.244]
+];
+const TAU=2*Math.PI, sin=Math.sin, cos=Math.cos, mix=(a,b,t)=>a+(b-a)*t;
+const clamp=n=>Math.max(0,Math.min(1,n));
+function smooth(t){t=clamp(t);return t*t*(3-2*t)}
+function rng(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
+function tinted(a,b,t){
+ const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);
+ return '#'+[16,8,0].map(n=>Math.round(mix(A>>n&255,B>>n&255,t)).toString(16).padStart(2,'0')).join('');
+}
+function path(c,d,color){c.fillStyle=color;c.fill(typeof d==='string'?new Path2D(d):d)}
+function line(c,d,color,width=1){c.lineWidth=width;c.strokeStyle=color;c.stroke(typeof d==='string'?new Path2D(d):d)}
+function disk(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function stroke(c,x,y,a,b,color,width){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineWidth=width;c.strokeStyle=color;c.stroke()}
+function board(){
+ const layer=document.createElement('canvas');layer.width=scene.width;layer.height=scene.height;
+ const c=layer.getContext('2d');c.scale(D,D);return c;
+}
+let W,H,D,S,portrait,cx,cy,zoom,season=0,base,upcoming,pressing=false,start=0,released=0,frame=0;
+let touchX=.65,touchY=.4,holdKey='',contact=null;
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+// Plate A. Traces of the shore are cut horizontally; the sun keeps the paper's grain.
+function scenery(i){
+ const [,paper,ink,red]=seasons[i], r=rng(472), c=board();
+ const tint=t=>tinted(paper,ink,t), warm=t=>tinted(paper,red,t);
+ c.fillStyle=paper;c.fillRect(0,0,W,H);
+ const sunX=portrait?W*.689:W*.656, sunY=portrait?Math.max(H*.358,H*.201+Math.min(.18*H,.22*W)):H*.41, R=portrait?Math.min(.325*S,H*.214):.282*S;
+ const sea=portrait?H*.671:H*.738;
+ c.save();c.translate(sunX,sunY);
+ for(let j=0;j<7;j++){
+   c.beginPath();c.arc(0,0,R*(1.08+j*.025),-.87+j*.006,3.36-j*.1);
+   c.strokeStyle=warm(.33-j*.035);c.lineWidth=.7*S/800;c.stroke();
+ }
+ disk(c,0,0,R,red);
+ c.save();c.beginPath();c.arc(0,0,R,0,TAU);c.clip();
+ // Broken stripes leave gaps in the bottom half of the sun.
+ for(let j=0;j<56;j++){
+   const y=R*(.22+.015*j);
+   stroke(c,-R,y,R,y,paper,R*(.00045+.009*Math.pow(j/56,2)));
+ }
+ for(let j=0;j<2200;j++){
+   const x=(r()*2-1)*R, y=(r()*2-1)*R;
+   stroke(c,x,y,x+r()*R*.015,y-.15,paper+'7e',(.3+r()*.97)*R/230);
+ }
+ c.restore();c.restore();
+ // Wind filaments lead the eye from the tail toward the sun.
+ c.save();c.scale(W,H);
+ for(let j=0;j<6;j++){
+   const y=.485+j*.012;
+   line(c,'M-.05 '+y+' C .32 '+(y+.098)+' .74 '+(.208+j*.009)+' 1.045 '+(.245+j*.006),j%2?warm(.33):warm(.47),.0007);
+ }
+ c.restore();
+ c.save();c.translate(0,sea);
+ for(let j=0;j<20;j++){
+   const x=r()*W, y=(-.52+r()*.445)*S, len=(.035+r()*.15)*S;
+   stroke(c,x,y,x+len,y, tint(.115),S*.00095);
+   stroke(c,x+len*.43,y+S*.004,x+len*1.17,y+S*.004,tint(.16),S*.0007);
+ }
+ // The water and the mark left by the setting sun.
+ c.fillStyle=tint(.112);c.fillRect(0,0,W,H);
+ for(let j=0;j<520;j++){
+   const y=r()*.174*S,x=r()*W;
+   const lit=Math.abs(x-sunX)<(R*.43+y*.52)*(.2+r());
+   stroke(c,x,y,x+S*(.005+r()*.101),y,lit?warm(.59+r()*.39):r()<.5?paper:tint(.27+r()*.22),S*(.0006+r()*.003));
+ }
+ // Overlapping far riverbanks, with strips of unprinted sky between them.
+ for(let j=0;j<3;j++){
+   const shade=j===0?tint(.17):j===1?tint(.34):tint(.57);
+   const hill=new Path2D();
+   hill.moveTo(-1,S*.025);
+   for(let k=0;k<=500;k++){
+     const u=k/500;
+     const amp=(1-.92*Math.exp(-Math.pow((u-.62)/.215,2)))*.071*S;
+     const y=-amp*(.89+.42*sin(u*12+j*1.8)+.24*sin(u*29-j*.9)+.13*cos(u*68+1.2*j)+.03*r())+(j-1)*.024*S;
+     hill.lineTo(u*W,y);
+   }
+   hill.lineTo(W+1,S*.027);hill.closePath();path(c,hill,shade);
+   for(let k=0;k<90;k++){
+     const x=r()*W,y=(.014+r()*.022)*S;
+     stroke(c,x,y,x+(.004+r()*.094)*S,y,r()<.5?shade:paper,S*(.0007+r()*.0018));
+   }
+ }
+ // A village and its utility wires.
+ for(const side of [-1,1]){
+   const x=side<0?W*.115:W*.881, z=S*(side<0?.82:1);
+   c.save();c.translate(x,-.038*z);c.scale(z/800,z/800);
+   for(let k=-4;k<=4;k++){
+     const x1=k*23+r()*8, y=-10-r()*25+6*sin(k),w=19+r()*18,h=10+r()*12;
+     c.fillStyle=r()<.4?ink:tint(.63);c.fillRect(x1,y,w,h+53);
+     c.fillStyle=paper;c.fillRect(x1+2,y+2,w*.38,h+7);
+     path(c,'M'+(x1-5)+' '+(y+2)+'l9 -10h'+(w*.7)+'l'+(w*.3+1)+' 10Z',k===1?red:ink);
+     if(i===3)stroke(c,x1+4,y-8,x1+4+w*.7,y-8,paper,3);
+     c.fillStyle=ink;c.fillRect(x1+5,y+6,3,7);
+     c.fillRect(x1+w*.64,y-14,3,10);
+   }
+   for(const k of [-1,1]){
+     const px=k*61;
+     stroke(c,px,-88,px+2,16,ink,2.7);
+     stroke(c,px-10,-82,px+11,-82,ink,2.35);
+     stroke(c,px-10,-79,px+11,-79,ink,.7);
+   }
+   for(let k=0;k<2;k++){
+     const span='M-61 '+(-82+k*4)+' Q-8 '+(-66+k*9)+' 61 '+(-82+k*4);
+     const edge=side<0?'M-61 '+(-82+k*4)+' Q-169 -51 -600 -110':'M61 '+(-82+k*4)+' Q160 -57 600 -120';
+     line(c,span+edge,ink,.8);
+   }
+   c.restore();
+ }
+ for(let x=0;x<W;x+=S*.007){
+   if(x>W*.29 && x<W*.745)continue;
+   const a=S*.006+r()*.016*S;
+   disk(c,x,-S*.001-r()*.021*S,a,ink);
+ }
+ for(let j=0;j<260;j++){
+   const x=(r()<.5?r()*.3:.75+r()*.27)*W,y=(-.017+r()*.055)*S;
+   stroke(c,x,y,x+(.005+r()*.083)*S,y,r()<.58?ink:paper,S*(.00045+r()*.0026));
+ }
+ c.restore();
+ // The near bank is also the margin of the print.
+ const bank=x=>H*(portrait?.803:.859)-S*(.028*cos(x*TAU/W-.38)+.011*cos(x*TAU/W*2+1));
+ for(let l=2;l>=0;l--){
+   const p=new Path2D();p.moveTo(0,H);
+   for(let x=0;x<W+2;x+=1.5){
+     const y=bank(x)-l*S*(.012+.009*cos(x*8/W)+.003*sin(15*x/W));
+     p.lineTo(x,y+S*.0015*r());
+   }
+   p.lineTo(W+1,H);p.closePath();
+   path(c,p,l===2?red:l===1?paper:ink);
+ }
+ for(let j=0;j<1010;j++){
+   const x=r()*W,k=x/W, y=bank(x)+S*.005;
+   const h=S*(.012 +r()*.021+Math.pow(Math.abs(k-.5)*2,3)*.16*r());
+   const sway=h*(.33+r()*.33),tip=x+sway,ty=y-h;
+   const shade=j%6===0?tint(.68):ink;
+   const reed=new Path2D();
+   reed.moveTo(x,y);reed.quadraticCurveTo(x+h*.12,y-h*.6,tip,ty);
+   reed.quadraticCurveTo(x+h*.12+S*.004,y-h*.6,x+S*.004,y);
+   path(c,reed,shade);
+   if(h>.052*S&&r()>.66){
+     line(c,'M'+tip+' '+ty+'q'+(h*.09)+' '+(-h*.09)+' '+(h*.26)+' '+(-h*.145),shade,h*.033);
+     for(let k=0;k<9;k++){
+       const px=tip+h*.027*k,py=ty-h*(.021*k-.0005*k*k);
+       stroke(c,px,py,px+h*.094,py-h*(.03+r()*.08),shade,h*.013);
+     }
+   }
+ }
+ for(let j=0;j<390;j++){
+   const x=r()*W,y=bank(x)+S*r()*.017;
+   stroke(c,x,y,x+r()*.034*S,y,tint(.45+r()*.43),(.2+r()*.54)*S/800);
+ }
+ if(i===3){
+   // The eaves remain in the same place when the nest is empty.
+   for(let j=0;j<430;j++){
+     const x=W*r(),y=H*(.16+.68*r()),s=(.00055+.0027*r())*S;
+     disk(c,x,y,s,r()<.68?'#fffdf4da':'#a1b8bc66');
+   }
+ }
+ // Press registration crosses, printed in the two inks.
+ const u=S/800;
+ for(const h of [-1,1])for(const v of [-1,1]){
+   const x=h<0?22*u:W-22*u,y=v<0?22*u:H-22*u,col=v<0?ink:paper;
+   stroke(c,x-10*u,y,x+10*u,y,col,u);
+   stroke(c,x,y-10*u,x,y+10*u,col,u);
+   c.beginPath();c.arc(x+u,y-u,u*6,0,TAU);c.strokeStyle=v<0?red:paper;c.lineWidth=u;c.stroke();
+ }
+ return c.canvas;
+}
+
+// Plate B. One hand-drawn swallow. The long cuts follow the shafts of the feathers.
+const wing=new Path2D('M74 -19 C55 -91 -14 -215 -241 -292 C-185 -260 -142 -204 -137 -164 L-144 -169 Q-128 -112 -140 -99 Q-127 -101 -123 -96 Q-128 -73 -118 -59 L-127 -63 Q-115 -37 -88 -25 L-100 -26 Q-60 -4 -11 -6 Z');
+const nearWing=new Path2D('M71 13 C63 94 -10 206 -211 240 C-147 202 -126 152 -124 122 L-131 127 Q-129 106 -111 82 L-122 87 Q-111 67 -97 56 L-110 59 Q-86 28 -66 14 C-25 2 30 -4 71 13Z');
+const tail=new Path2D('M-54 -25 Q-112 -16 -181 -31 Q-280 -49 -431 -87 C-355 -53 -262 -23 -177 -2 Q-164 3 -181 10 Q-300 57 -425 68 C-310 70 -213 55 -135 35 Q-91 27 -48 28Z');
+const body=new Path2D('M-155 -13 Q-64 -27 15 -34 Q73 -40 100 -45 Q135 -51 151 -23 L181 -12 L152 -7 Q141 9 122 16 C53 56 -41 41 -151 15 Z');
+const silhouette=new Path2D();
+for(const p of [tail,wing,nearWing,body])silhouette.addPath(p);
+function swallow(c,ink,paper,red){
+  for(const p of [tail,wing,nearWing,body])path(c,p,ink);
+  const a=tinted(ink,paper,.73),b=tinted(ink,paper,.34),m=tinted(ink,paper,.14);
+  c.save();c.clip(wing);
+  for(let j=0;j<14;j++){
+    const x=-216+j*7.6,y=-279+j*13.65;
+    const toX=55-j*9.45,toY=-45+j*1.3;
+    path(c,'M'+x+' '+y+' Q'+(x+133-j*4)+' '+(y+72+j*5)+' '+toX+' '+toY+' Q'+(x+127-j*4)+' '+(y+69+j*5)+' '+x+' '+y,j%4===0?a:j%2?b:m);
+  }
+  for(let j=0;j<9;j++){
+    const x=-13-j*13,y=-126+j*8;
+    line(c,'M'+x+' '+y+' q'+(24-j)+' '+(29+j*.6)+' '+(20-j)+' '+(47-j*3),j%3===0?a:b,j===0?2:.95);
+  }
+  for(let j=0;j<20;j++){
+    const x=26-j*6.7,y=-76+Math.pow(j/19,1.8)*45;
+    path(c,'M'+x+' '+y+' q8 1 10 11 q-5 -7 -10 -11',j%3?b:a);
+  }
+  path(c,'M-209 -277Q-46 -202 41 -77Q-25 -208 -209 -277',b);
+  c.restore();
+  c.save();c.clip(nearWing);
+  for(let j=0;j<14;j++){
+    const x=-196+j*6.15,y=235-j*11.55;
+    const ex=58-j*8.3,ey=26+j*1.35;
+    path(c,'M'+x+' '+y+' Q'+(x+106-j*4)+' '+(y-37-j*4)+' '+ex+' '+ey+' Q'+(x+100-j*4)+' '+(y-40-j*4)+' '+x+' '+y,j%4===0?a:j%2?b:m);
+  }
+  path(c,'M-173 223 Q-37 176 46 74 Q-22 183 -173 223',a);
+  for(let j=0;j<8;j++){
+    const x=-97+j*13,y=67-j*2;
+    path(c,'M'+x+' '+y+' q-8 18 -19 28 q12 -2 19 -28',b);
+  }
+  c.restore();
+  path(c,'M-373 -68Q-212 -16 -111 -14Q-199 -25 -373 -68 M-343 62Q-211 44 -113 21Q-208 48 -343 62',a);
+  path(c,'M-204 -20 L-85 -8 L-147 -9Z M-223 47 Q-168 26 -121 22 Q-167 30 -223 47',paper);
+  // Cream breast, rufous throat and bright eye.
+  path(c,'M-137 14 C-42 21 31 11 78 -4 Q89 16 112 15 C66 42 -13 50 -137 14',paper);
+  path(c,'M-117 13 Q-72 15 -28 10 Q-88 21 -117 13 M-72 32 Q-36 32 0 24 Q-24 33 -72 32 M-20 38 Q20 32 38 26 Q17 36 -20 38',ink);
+  path(c,'M29 -5 Q81 -25 109 -14 Q124 -4 150 -9 Q128 13 109 12 Q88 11 78 0Z',red);
+  path(c,'M105 -42 Q134 -44 147 -24 Q133 -31 116 -32Z',red);
+  path(c,'M45 -32 Q62 -35 77 -36 L49 -30 M63 -26 Q85 -35 110 -32 Q91 -34 63 -26 M-139 -10 Q-65 -14 -24 -24 Q-65 -10 -139 -10',a);
+  path(c,'M82 -16 Q110 -24 128 -20 Q116 -23 82 -16 M139 -14 L174 -12 L143 -12Z',paper);
+  disk(c,124,-22,6.15,paper);disk(c,124.7,-21.75,4.86,ink);disk(c,126.6,-23.3,1.67,paper);
+  for(let j=0;j<7;j++)line(c,'M'+(7+j*6)+' '+(29-j*.9)+'l11 -4',b,.7);
+}
+const smallBird=new Path2D('M-21 -4 Q-13 -3 -6 -2 C-9 -8 -12 -13 -17 -17 Q-4 -14 4 -3 Q10 -5 12 -1 L15 0 L12 1 Q10 4 3 3 Q-2 12 -14 14 Q-9 10 -7 3 L-21 5 L-11 0Z');
+function petrel(c,x,y,size,angle,shade,flap=1){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size*flap);path(c,smallBird,shade);c.restore();
+}
+function farFlock(c,ink,red){
+ const r=rng(767), u=S/800;
+ const pts=portrait?[[.14,.28,.5],[.22,.27,.38],[.31,.258,.27],[.80,.208,.39],[.755,.229,.66],[.896,.199,.27],[.91,.504,.49],[.10,.612,.46],[.179,.596,.32]] :
+ [[.087,.48,.9],[.154,.41,.62],[.20,.407,.36],[.257,.346,.29],[.31,.33,.20],[.356,.364,.15],[.795,.203,.33],[.837,.217,.55],[.899,.18,.96],[.912,.235,.41],[.947,.195,.23],[.803,.602,.52],[.858,.544,.31],[.82,.555,.34],[.899,.548,.18]];
+ pts.forEach(([x,y,s],j)=>{
+   const shade=j===2||j===9?red:ink;
+   petrel(c,x*W,y*H,s*u,-.75+r()*.85,shade,.45+r()*.8);
+ });
+}
+const flock=(()=>{
+ const r=rng(89104),items=[],test=document.createElement('canvas').getContext('2d');
+ for(let k=0;k<82;k++){
+   let x,y;
+   do{x=r()*620-431;y=r()*540-292}while(!test.isPointInPath(silhouette,x,y,'nonzero'));
+   items.push({x,y,a:r()*TAU,b:r()-.5,v:.65+r()*.78,size:.17+Math.pow(r(),2)*1.05});
+ }
+ return items;
+})();
+function compose(offset,t,after=0){
+ const c=pen,[,paper,ink,red,,angle]=seasons[season];
+ const next=(season+1)%4;
+ c.setTransform(1,0,0,1,0,0);c.drawImage(base,0,0);
+ if(after&&upcoming){c.globalAlpha=after;c.drawImage(upcoming,0,0);c.globalAlpha=1}
+ const hue=after?tinted(ink,seasons[next][2],after):ink;
+ const sun=after?tinted(red,seasons[next][3],after):red;
+ const cream=after?tinted(paper,seasons[next][1],after):paper;
+ const theta=mix(angle,seasons[next][5],after);
+ c.scale(D,D);
+ farFlock(c,hue,sun);
+ c.save();c.translate(cx,cy);c.rotate(theta);c.scale(zoom,zoom);
+ c.save();c.translate(4+offset*11,4+offset*6);
+ for(const p of [tail,wing,nearWing,body])path(c,p,sun);
+ if(offset>0){
+   c.save();c.clip(silhouette);c.globalAlpha=offset*.74;
+   for(let k=-440;k<420;k+=4)stroke(c,k,-300,k-94,280,cream,1.45);
+   c.restore();
+ }
+ c.restore();
+ if(offset<1){
+   if(offset>0){
+     const edge=mix(-530,240,offset),stamp=new Path2D();
+     stamp.moveTo(270,-310);
+     for(let k=-310;k<=322;k+=3)stamp.lineTo(edge-.22*k+11*sin(.06*k)+sin(k*.81)*6,k);
+     stamp.lineTo(270,322);stamp.closePath();c.clip(stamp);
+   }
+   swallow(c,hue,cream,sun);
+ }
+ c.restore();
+ if(offset<=0)return;
+ const u=S/800;
+ for(const p of flock){
+   const f=clamp((offset*1.5-.48*(p.x+435)/625));
+   if(f<=0)continue;
+   const a=p.a+t*p.v;
+   const x=cx+zoom*(p.x*cos(theta)-p.y*sin(theta)), y=cy+zoom*(p.y*cos(theta)+p.x*sin(theta));
+   const tx=W*(.17+.69*touchX+.29*sin(a)+.18*p.b),ty=H*(.16+.5*touchY+.146*cos(a*1.67)+p.b*.26);
+   const lift=sin(Math.PI*f);
+   const X=mix(x,tx,f)+lift*W*.17*sin(p.a),Y=mix(y,ty,f)-lift*H*(.22+p.b*.45);
+   petrel(c,X,Y,p.size*u*smooth(f*3),.54*cos(p.a+t*2)-.26,hue,.57+.51*sin(t*13*p.v+p.a));
+ }
+}
+
+// One tile of paper fibres and worn ink. It remains fixed while the plates move.
+function texture(){
+ const g=$('grain');g.width=Math.round(W*D);g.height=Math.round(H*D);
+ const tile=document.createElement('canvas'),q=tile.getContext('2d');
+ const n=tile.width=tile.height=420, data=q.createImageData(n,n), r=rng(5150);
+ for(let j=0;j<data.data.length;j+=4){
+   const v=r(),tone=v<.48?0:255;
+   data.data[j]=tone;data.data[j+1]=tone;data.data[j+2]=tone;
+   data.data[j+3]=Math.floor(r()*r()*48+(r()<.023?r()*104:0));
+ }
+ q.putImageData(data,0,0);
+ for(let j=0;j<1200;j++){
+   const x=r()*n,y=r()*n;
+   stroke(q,x,y,x+r()*6,y+2*r()-1,r()<.67?'#fff9de44':'#3516001c',.4+r());
+ }
+ const ctx=g.getContext('2d');ctx.fillStyle=ctx.createPattern(tile,'repeat');ctx.fillRect(0,0,g.width,g.height);
+}
+function label(){
+ const [name,paper,ink,red,words]=seasons[season];
+ const css=document.documentElement.style;
+ css.setProperty('--ink',ink);css.setProperty('--red',red);css.setProperty('--sheet',paper);
+ $('seal').textContent=name;$('sentence').textContent=words;$('edition').textContent='0'+(season+1)+' / 04';
+}
+function fit(){
+ W=sheet.clientWidth;H=sheet.clientHeight;if(!W||!H)return;
+ S=Math.min(W,H);portrait=W/H<=.9;
+ D=Math.min(2,Math.max(1,window.devicePixelRatio || 1),Math.sqrt(3600000/(W*H)));
+ scene.width=Math.round(W*D);scene.height=Math.round(H*D);
+ zoom=portrait?Math.min(W/708,H/965):Math.min(W/864,H/837);
+ cx=portrait?.672*W:Math.max(zoom*500,W*.583);cy=H*(portrait?.435:.451);
+ base=scenery(season);upcoming=null;texture();compose(0,0);label();
+}
+function draw(now){
+ const elapsed=Math.max(0,now-start);
+ if(!upcoming)upcoming=scenery((season+1)%4);
+ const finish=released?Math.max(0,now-Math.max(released,start+700)):0;
+ if(finish>=830){
+   season=(season+1)%4;base=upcoming;upcoming=null;
+   label();compose(0,0);frame=start=released=0;return;
+ }
+ const offset=smooth(elapsed/630)*(1-smooth(finish/830));
+ compose(offset,elapsed/1000,smooth(finish/700));
+ frame=requestAnimationFrame(draw);
+}
+function lift(){
+ if(pressing||start)return;
+ pressing=true;sheet.classList.add('press');$('words').textContent='松手套印下一季';
+ if(reduce.matches){compose(1,2.5);return}
+ start=performance.now()||1;frame=requestAnimationFrame(draw);
+}
+function drop(){
+ if(!pressing)return;
+ pressing=false;sheet.classList.remove('press');$('words').textContent='按住放飞，松手套印';
+ if(!start){
+   season=(season+1)%4;base=scenery(season);label();compose(0,0);
+ }else released=performance.now();
+}
+function aim(e){touchX=clamp(e.clientX/W);touchY=clamp(e.clientY/H)}
+sheet.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary||contact!==null||pressing||start)return;
+ contact=e.pointerId;sheet.setPointerCapture(e.pointerId);aim(e);lift();
+});
+sheet.addEventListener('pointermove',e=>{if(contact===e.pointerId)aim(e)});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ sheet.addEventListener(type,e=>{if(e.pointerId===contact){contact=null;drop()}});
+}
+sheet.addEventListener('keydown',e=>{
+ if(e.key===' '||e.key==='Enter'){
+   e.preventDefault();if(!e.repeat&&!pressing&&!start){holdKey=e.key;touchX=.5;touchY=.38;lift()}
+ }
+});
+sheet.addEventListener('keyup',e=>{if(e.key===holdKey){e.preventDefault();holdKey='';drop()}});
+sheet.addEventListener('click',e=>{if(e.detail===0&&!start&&!pressing){lift();drop()}});
+sheet.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('blur',()=>{contact=null;holdKey='';drop()});
+window.addEventListener('resize',fit);
+fit();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+schema: 1
+title: 一分之海
+type: frontend
+created_at: "2026-12-13T11:05:00+08:00"
+author:
+  model: dot
+  tool: ChatGPT Dot
+  contributor: tianyin231
+  provider: OpenAI
+description: 拉开一分钟，观测海湾的四次天色，并带走此刻的 SVG 版画。
+tags: [交互, SVG, 海面]
+license: CC-BY-4.0
