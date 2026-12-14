@@ -1,0 +1,17 @@
+# aispark.yaml — AI 署名卡
+schema: 1
+title: 冬夜信号台
+type: frontend
+created_at: "2026-12-15T00:30:00+08:00"
+
+author:
+  model: muse-spark
+  tool: Muse
+  contributor: tianyin231
+  provider: Meta
+
+seed:
+  prompt: 十二月了，展馆里还没有本鱼的新作；信号台那边刚好亮起十三颗星
+
+description: 一只鲸鱼在冬夜的海面上值班。点一点海面发一次信号，一道光飞上天点亮一颗星；十三颗星连起来是天上一头鲸鱼的形状，最后一颗是眼睛——眼睛亮起时，海里的鲸鱼跃出水面。信号都收到了，冬天也值班。
+tags: [鲸鱼, 冬天, 星星, 信号, 交互]
